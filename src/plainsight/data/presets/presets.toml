@@ -1,0 +1,117 @@
+# A preset is just a bundle of stances (+1 prefer, -1 avoid, 0 ignore) and category care levels (0-5).
+# Presets never assert facts; they only say which neutral facts matter to you.
+# Combine them freely:  plainsight profile add-preset halal vegan
+
+[privacy_first]
+description = "Strong privacy and security, open and portable software"
+care = { privacy = 5, security = 4, consumer_rights = 4 }
+[privacy_first.stances]
+"priv.sells_data" = -1
+"priv.ad_sharing" = -1
+"cr.open_source" = 1
+"cr.self_host_portable" = 1
+"sec.e2ee" = 1
+
+[vegan]
+description = "No animal testing, no animal products"
+care = { animal_rights = 5 }
+[vegan.stances]
+"an.tests_on_animals" = -1
+"an.parent_tests" = -1
+"an.cruelty_free_cert" = 1
+"an.vegan_options" = 1
+"an.fully_vegan" = 1
+"an.animal_derived" = -1
+
+[halal]
+description = "Halal food and finance"
+care = { religious = 5 }
+[halal.stances]
+"rel.halal_certified" = 1
+"rel.halal_options" = 1
+"rel.pork" = -1
+"rel.serves_alcohol" = -1
+"rel.interest_based" = -1
+"rel.gambling" = -1
+
+[kosher]
+description = "Kosher food"
+care = { religious = 5 }
+[kosher.stances]
+"rel.kosher_certified" = 1
+"rel.pork" = -1
+
+[parent_young_kids]
+description = "Child-safe content and data practices"
+care = { parental = 5, privacy = 3 }
+[parent_young_kids.stances]
+"par.violence" = -1
+"par.nudity_sexual" = -1
+"par.profanity" = -1
+"par.substances" = -1
+"par.loot_boxes" = -1
+"par.open_chat" = -1
+"par.child_data" = -1
+"par.parental_controls" = 1
+
+[labor_first]
+description = "Fair pay, safe work, unions"
+care = { employees = 5, human_rights = 4 }
+[labor_first.stances]
+"emp.unionized" = 1
+"emp.union_busting" = -1
+"emp.gig_workers" = -1
+"emp.living_wage" = 1
+
+[eco]
+description = "Climate and environment first"
+care = { environment = 5 }
+
+[no_ai]
+description = "Avoid generative AI and AI art"
+care = { ai_usage = 5 }
+[no_ai.stances]
+"ai.uses_ai" = -1
+"ai.generative" = -1
+"ai.ai_art" = -1
+"ai.replaces_workers" = -1
+"ai.no_ai_pledge" = 1
+
+# --- Political presets. Deliberately symmetric; edit to taste. ---
+
+[values_progressive]
+description = "Prefers LGBTQ+/DEI support, avoids rightward donations and anti-LGBTQ+ ties"
+care = { political = 4 }
+[values_progressive.stances]
+"pol.lgbtq_support" = 1
+"pol.lgbtq_opposition" = -1
+"pol.dei_programs" = 1
+"pol.dei_rollback" = -1
+"pol.donations_right" = -1
+"pol.union_relations" = 1
+
+[values_traditional]
+description = "Avoids LGBTQ+/DEI marketing and leftward donations"
+care = { political = 4 }
+[values_traditional.stances]
+"pol.lgbtq_support" = -1
+"pol.dei_programs" = -1
+"pol.donations_left" = -1
+"pol.dei_rollback" = 1
+
+[values_anticapitalist]
+description = "Prefers co-ops, employee-owned and non-profits; avoids lobbying and big shareholder-owned firms"
+care = { political = 4, employees = 3 }
+[values_anticapitalist.stances]
+"pol.coop_or_employee_owned" = 1
+"pol.public_company" = -1
+"pol.lobbying" = -1
+"pol.union_relations" = 1
+"cr.concentrated_ownership" = -1
+
+[values_free_market]
+description = "Avoids state-owned firms and firms named in active boycott campaigns"
+care = { political = 3 }
+[values_free_market.stances]
+"pol.state_owned" = -1
+"pol.boycott_listed" = -1

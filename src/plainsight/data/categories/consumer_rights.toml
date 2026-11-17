@@ -1,0 +1,48 @@
+id = "consumer_rights"
+name = "Consumer rights & ownership"
+blurb = "Do you own what you buy, who controls it, can you leave"
+link_keywords = ["terms", "terms of service", "eula", "license", "repair", "open source", "source code"]
+search_terms = "terms of service ownership license arbitration open source"
+[[fact]]
+id = "cr.license_only"
+q = "Is the product licensed rather than sold, so access can be revoked or removed after purchase?"
+hint = "Counts: the product or content is licensed rather than sold, or access/purchases can be revoked. Does not count: a license the USER grants the company over their own content (a different question)."
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "cr.unilateral_changes"
+q = "Can it change the terms, features or prices at any time with continued use counting as acceptance?"
+hint = "Counts: the company may change terms, features or prices at any time and continued use counts as acceptance. A promise to notify users is still 'yes' if they can change them anyway."
+default = -1
+applies = ["company", "service"]
+[[fact]]
+id = "cr.arbitration"
+q = "Does it force binding arbitration or bar class-action lawsuits?"
+default = -1
+applies = ["company", "service"]
+[[fact]]
+id = "cr.content_license"
+q = "Does it take a broad (perpetual, sublicensable) license over content users upload?"
+hint = "Counts: the USER grants the company a broad license over content they upload. Does not count: the company licensing its software to the user."
+default = -1
+applies = ["service"]
+[[fact]]
+id = "cr.right_to_repair"
+q = "Does it support repair, e.g. published manuals, spare parts, or non-locked-down hardware?"
+default = 1
+applies = ["product"]
+[[fact]]
+id = "cr.open_source"
+q = "Is the software open source or its source code publicly auditable?"
+default = 1
+applies = ["product", "service", "company"]
+[[fact]]
+id = "cr.self_host_portable"
+q = "Can it be self-hosted or federated, or can users export their data in a standard format to leave?"
+default = 1
+applies = ["product", "service"]
+[[fact]]
+id = "cr.concentrated_ownership"
+q = "Is it owned by a large conglomerate or a company that controls much of its market?"
+default = -1
+applies = ["company", "product", "service"]

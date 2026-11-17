@@ -1,0 +1,41 @@
+id = "environment"
+name = "Environment"
+blurb = "Emissions, pollution, resource use, and honest reporting"
+link_keywords = ["sustainab", "environment", "esg", "climate", "emissions", "responsib", "impact"]
+search_terms = "environmental record emissions sustainability violations"
+[[fact]]
+id = "env.net_zero_target"
+q = "Has it set a science-based emissions target or a net-zero commitment?"
+default = 1
+applies = ["company"]
+[[fact]]
+id = "env.emissions_reported"
+q = "Does it publish independently verified greenhouse gas emissions figures?"
+default = 1
+applies = ["company"]
+[[fact]]
+id = "env.fossil_fuel"
+q = "Does it extract, sell or mainly depend on fossil fuels?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "env.violations"
+q = "Has it been fined or penalized for environmental violations or major pollution incidents?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "env.greenwashing"
+q = "Has a regulator or court found its environmental claims misleading (greenwashing)?"
+default = -1
+applies = ["company", "product"]
+[[fact]]
+id = "env.deforestation"
+q = "Has it been linked to deforestation in its supply chain?"
+hint = "Counts only deforestation linked to this company's own supply chain. A company campaigning against, or avoiding, an ingredient linked to deforestation is not a 'yes'."
+default = -1
+applies = ["company", "product"]
+[[fact]]
+id = "env.recyclable"
+q = "Is its packaging or product designed to be recyclable, refillable or repairable?"
+default = 1
+applies = ["product"]

@@ -1,0 +1,46 @@
+id = "ai_usage"
+name = "AI usage"
+blurb = "Whether and how AI is used, including generative AI and AI art"
+link_keywords = ["ai", "artificial intelligence", "machine learning", "generative"]
+search_terms = "generative AI use AI art policy training data"
+[[fact]]
+id = "ai.uses_ai"
+q = "Does it use AI or machine learning in its product or service?"
+default = 0
+applies = ["company", "product", "service"]
+[[fact]]
+id = "ai.generative"
+q = "Does it use generative AI to produce content for customers (text, images, audio, video, code)?"
+default = 0
+applies = ["company", "product", "service"]
+[[fact]]
+id = "ai.ai_art"
+q = "Has it used AI-generated art or imagery in its products, ads or branding?"
+default = 0
+applies = ["company", "product"]
+[[fact]]
+id = "ai.trains_on_user_data"
+q = "Does it train AI models on user data or user content?"
+hint = "Counts: the company states it trains or improves AI/ML models using user data or content."
+default = -1
+applies = ["company", "service"]
+[[fact]]
+id = "ai.training_optout"
+q = "Can users opt out of having their data used for AI training?"
+default = 1
+applies = ["company", "service"]
+[[fact]]
+id = "ai.disclosed"
+q = "Does it clearly label AI-generated content or disclose where AI is used?"
+default = 1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "ai.replaces_workers"
+q = "Has it publicly replaced human workers or creators with AI?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "ai.no_ai_pledge"
+q = "Has it publicly pledged not to use generative AI?"
+default = 0
+applies = ["company", "product"]

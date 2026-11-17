@@ -1,0 +1,55 @@
+id = "employees"
+name = "Treatment of employees"
+blurb = "Pay, safety, security, and how workers are treated"
+link_keywords = ["careers", "jobs", "benefits", "wage", "union", "people", "workplace"]
+search_terms = "employees wages labor violations union working conditions"
+[[fact]]
+id = "emp.living_wage"
+q = "Does it publicly commit to paying a living wage (not just the legal minimum)?"
+default = 1
+applies = ["company"]
+[[fact]]
+id = "emp.wage_violations"
+q = "Has it been cited or fined for wage theft or wage-and-hour violations?"
+hint = "Counts: official citations, settlements, or an admission of owing wages. Allegations alone make it 'partial'."
+default = -1
+applies = ["company"]
+[[fact]]
+id = "emp.safety_violations"
+q = "Has it been cited for serious workplace safety violations?"
+hint = "Counts: official citations or findings (e.g. OSHA). Reports of concern alone make it 'partial'."
+default = -1
+applies = ["company"]
+[[fact]]
+id = "emp.unionized"
+q = "Are its employees (or a substantial share of them) represented by a union?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "emp.union_busting"
+q = "Has it been found to have illegally interfered with union organizing?"
+hint = "Counts only a finding or ruling (labor board, court) of illegal interference with unionizing. Criticism or allegations alone make it 'partial'."
+default = -1
+applies = ["company"]
+[[fact]]
+id = "emp.layoffs"
+q = "Has it carried out large layoffs in the last two years?"
+hint = "Counts only large layoffs within the last two years. Older layoffs do not count."
+default = -1
+applies = ["company"]
+[[fact]]
+id = "emp.benefits"
+q = "Does it offer health insurance, paid leave or retirement benefits to most of its workers?"
+default = 1
+applies = ["company"]
+[[fact]]
+id = "emp.ceo_pay_ratio"
+q = "Is its disclosed CEO-to-median-worker pay ratio over 300:1?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "emp.gig_workers"
+q = "Does it rely heavily on contractors or gig workers instead of employees?"
+hint = "Counts only if the text says the company relies heavily on contractors or gig workers. A complaint about working conditions in general is not enough."
+default = -1
+applies = ["company"]

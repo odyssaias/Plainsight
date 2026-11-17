@@ -1,0 +1,67 @@
+id = "political"
+name = "Political"
+blurb = "Neutral, checkable facts about politics. You decide which ones matter."
+link_keywords = ["diversity", "inclusion", "pride", "lgbt", "political", "lobbying", "union"]
+search_terms = "political donations lobbying LGBTQ DEI boycott"
+[[fact]]
+id = "pol.donations_right"
+q = "Do its corporate PAC or executives' donations go mostly to Republican or conservative candidates and committees?"
+hint = "Count only documented donations (campaign-finance filings) by the company PAC or its executives, with the majority going one way."
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.donations_left"
+q = "Do its corporate PAC or executives' donations go mostly to Democratic or progressive candidates and committees?"
+hint = "Count only documented donations (campaign-finance filings) by the company PAC or its executives, with the majority going one way."
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.lobbying"
+q = "Does it spend heavily on lobbying (publicly reported lobbying spend)?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.lgbtq_support"
+q = "Does it publicly run LGBTQ+ inclusion programs or marketing (e.g. Pride campaigns, or participation in a corporate equality index)?"
+default = 0
+applies = ["company", "product"]
+[[fact]]
+id = "pol.lgbtq_opposition"
+q = "Has it donated to, or publicly backed, organizations or laws that oppose LGBTQ+ rights?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.dei_programs"
+q = "Does it publicly run diversity, equity and inclusion programs?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.dei_rollback"
+q = "Has it publicly rolled back or ended diversity, equity and inclusion programs?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.state_owned"
+q = "Is it state-owned, or tied to a government or ruling party?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.union_relations"
+q = "Are its workers unionized, or does it publicly oppose unionization?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.boycott_listed"
+q = "Is it named in an active, notable boycott campaign by a recognized organization?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.public_company"
+q = "Is it a publicly traded corporation (shareholder-owned) rather than a cooperative, employee-owned or privately held business?"
+default = 0
+applies = ["company"]
+[[fact]]
+id = "pol.coop_or_employee_owned"
+q = "Is it a cooperative, employee-owned or non-profit business?"
+default = 0
+applies = ["company"]

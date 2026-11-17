@@ -1,0 +1,43 @@
+id = "animal_rights"
+name = "Animal rights"
+blurb = "Animal testing, animal-derived ingredients, vegan options"
+link_keywords = ["animal", "cruelty", "vegan", "plant-based", "testing"]
+search_terms = "animal testing cruelty free vegan"
+[[fact]]
+id = "an.tests_on_animals"
+q = "Does it, or its suppliers, test its products or ingredients on animals?"
+hint = "A statement that it does not test on animals is a 'no'. It is a 'yes' only if the company or its suppliers test on animals."
+default = -1
+applies = ["company", "product"]
+[[fact]]
+id = "an.cruelty_free_cert"
+q = "Does it hold a recognized cruelty-free certification from a recognized certifying body?"
+default = 1
+applies = ["company", "product"]
+[[fact]]
+id = "an.vegan_options"
+q = "Does it offer vegan options (fully plant-based products or menu items)?"
+default = 0
+applies = ["company", "product", "place"]
+[[fact]]
+id = "an.fully_vegan"
+q = "Is the product, brand or place entirely vegan?"
+hint = "Counts only if the subject itself is stated to be entirely vegan. A list of brands that are 'cruelty-free and vegan' may refer to only some products, or may be about a different subject."
+default = 0
+applies = ["company", "product", "place"]
+[[fact]]
+id = "an.animal_derived"
+q = "Does it use animal-derived materials such as leather, fur, wool, down, silk or gelatin?"
+hint = "Insect- and bee-derived materials (honey, beeswax, silk, carmine, lanolin) ARE animal-derived, so they make the answer 'yes'."
+default = 0
+applies = ["company", "product"]
+[[fact]]
+id = "an.welfare_violations"
+q = "Has it been cited for animal welfare violations?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "an.parent_tests"
+q = "Does its parent company test on animals or sell in markets that legally require animal testing?"
+default = -1
+applies = ["company", "product"]

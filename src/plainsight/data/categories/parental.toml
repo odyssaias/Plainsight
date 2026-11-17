@@ -1,0 +1,55 @@
+id = "parental"
+name = "Parental & child-friendliness"
+blurb = "Age suitability and content. Product- or place-level when possible."
+link_keywords = ["parents", "parental", "family", "kids", "age rating", "safety"]
+search_terms = "age rating parents violence content kids safe"
+[[fact]]
+id = "par.age_rating"
+q = "Does it carry an official age rating (ESRB, PEGI, MPA or similar) that is Teen/13+ or higher?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.violence"
+q = "Does it contain graphic violence or gore?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.nudity_sexual"
+q = "Does it contain nudity or sexual content?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.profanity"
+q = "Does it contain strong profanity?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.substances"
+q = "Does it depict or promote drugs, alcohol or tobacco?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.parental_controls"
+q = "Does it offer parental controls or a dedicated kids' mode?"
+default = 1
+applies = ["product", "service"]
+[[fact]]
+id = "par.child_data"
+q = "Does it collect data from children under 13, or have a COPPA-related enforcement action?"
+default = -1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "par.loot_boxes"
+q = "Does it include loot boxes, gambling-like mechanics or manipulative in-app purchases?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.open_chat"
+q = "Does it allow unmoderated contact between strangers (open chat, voice, DMs)?"
+default = -1
+applies = ["product", "service"]
+[[fact]]
+id = "par.family_friendly_venue"
+q = "For a place: does it have a kids' menu, play area, or a family-friendly atmosphere?"
+default = 0
+applies = ["place"]

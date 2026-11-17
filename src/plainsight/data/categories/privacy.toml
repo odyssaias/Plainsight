@@ -1,0 +1,46 @@
+id = "privacy"
+name = "Privacy"
+blurb = "What data is collected, what is done with it, who else sees it"
+link_keywords = ["privacy", "data protection", "your data", "cookie"]
+search_terms = "privacy policy data collection sold shared third parties"
+[[fact]]
+id = "priv.sells_data"
+q = "Does it sell users' personal data?"
+hint = "Only count an actual sale of personal data (exchanged for money or other valuable consideration). Sharing data with service providers, vendors or affiliates is a different question and does not count. A statement that it does NOT sell data is a 'no'."
+default = -1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.ad_sharing"
+q = "Does it share personal data with advertisers or ad networks, or use it for targeted advertising?"
+hint = "Counts: sharing data with advertisers or ad networks, or using personal data for targeted advertising. Does not count: receiving data from advertisers, or ads that use no personal data."
+default = -1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.sensitive_data"
+q = "Does it collect sensitive data such as precise location, biometrics, health data, contacts, or private messages?"
+hint = "Only the kinds listed count (precise location, biometrics, health data, contacts, private messages). An IP address or approximate location alone does not count."
+default = -1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.brokers"
+q = "Does it obtain data about users from data brokers or track users across other sites and apps?"
+hint = "Counts: obtaining data from data brokers or tracking users across other sites and apps. Does not count: the subject sharing its own data outward."
+default = -1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.retention"
+q = "Does it state clear data retention limits or promise deletion of data on request or account closure?"
+hint = "Counts: a stated retention period, or a promise to delete data. 'Kept as long as needed' with no limit is not a clear limit."
+default = 1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.export_delete"
+q = "Can every user (not only residents of certain regions) access, export and delete their data?"
+hint = "Counts only if users in general can access, export AND delete their data. A right limited to some regions or only some of the three is 'partial'."
+default = 1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "priv.government"
+q = "Does it publish transparency reports or commit to resisting or notifying users of government data requests?"
+default = 1
+applies = ["company", "service"]

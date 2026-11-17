@@ -1,0 +1,51 @@
+id = "religious"
+name = "Religious & dietary"
+blurb = "Halal, kosher, and faith-related facts. Product- or place-level when possible."
+link_keywords = ["halal", "kosher", "certif", "ingredients", "menu", "allergen"]
+search_terms = "halal kosher certified ingredients alcohol pork"
+[[fact]]
+id = "rel.halal_certified"
+q = "Is it halal certified, or does a recognized halal authority list it?"
+hint = "Counts only certification or listing by a recognized halal authority. A menu merely offering halal items is not certification."
+default = 0
+applies = ["company", "product", "place"]
+[[fact]]
+id = "rel.halal_options"
+q = "Does it state that its meat is halal, or offer halal-certified items?"
+default = 0
+applies = ["product", "place"]
+[[fact]]
+id = "rel.serves_alcohol"
+q = "Does it serve or sell alcohol, or contain alcohol as an ingredient?"
+default = 0
+applies = ["product", "place"]
+[[fact]]
+id = "rel.pork"
+q = "Does it serve, sell or contain pork or pork-derived ingredients (e.g. gelatin, lard)?"
+default = 0
+applies = ["product", "place"]
+[[fact]]
+id = "rel.kosher_certified"
+q = "Is it kosher certified by a recognized authority?"
+default = 0
+applies = ["company", "product", "place"]
+[[fact]]
+id = "rel.interest_based"
+q = "Does its business model rely on interest-bearing lending (riba)?"
+default = 0
+applies = ["company", "service"]
+[[fact]]
+id = "rel.gambling"
+q = "Does it operate or promote gambling?"
+default = 0
+applies = ["company", "product", "service"]
+[[fact]]
+id = "rel.sunday_closed"
+q = "Does it close on Sundays or religious holidays (e.g. Sabbath observance)?"
+default = 0
+applies = ["company", "place"]
+[[fact]]
+id = "rel.faith_affiliated"
+q = "Is it openly affiliated with a religious organization or founded on stated religious principles?"
+default = 0
+applies = ["company"]

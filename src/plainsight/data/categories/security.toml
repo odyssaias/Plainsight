@@ -1,0 +1,42 @@
+id = "security"
+name = "Security"
+blurb = "How well your data and account are protected"
+link_keywords = ["security", "trust", "safety", "vulnerability", "bug bounty", "encryption"]
+search_terms = "security encryption audit breach"
+[[fact]]
+id = "sec.e2ee"
+q = "Does it offer end-to-end encryption for user content or messages?"
+hint = "Counts only true end-to-end encryption. Encryption in transit (TLS/HTTPS) alone is not end-to-end encryption."
+default = 1
+applies = ["product", "service"]
+[[fact]]
+id = "sec.encryption_rest"
+q = "Does it state that user data is encrypted in transit and at rest?"
+default = 1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "sec.mfa"
+q = "Does it support multi-factor authentication, passkeys or hardware security keys?"
+default = 1
+applies = ["product", "service"]
+[[fact]]
+id = "sec.audits"
+q = "Has it had an independent security audit, or hold a certification such as SOC 2 or ISO 27001?"
+default = 1
+applies = ["company", "product", "service"]
+[[fact]]
+id = "sec.breach_history"
+q = "Has it suffered a publicly reported data breach in the last five years?"
+hint = "Counts only a publicly reported breach of this subject's own systems, or its vendors' systems affecting its users, within the last five years."
+default = -1
+applies = ["company", "service"]
+[[fact]]
+id = "sec.breach_notice"
+q = "Does it commit to notifying affected users of a data breach?"
+default = 1
+applies = ["company", "service"]
+[[fact]]
+id = "sec.bug_bounty"
+q = "Does it run a bug bounty or a public vulnerability disclosure program?"
+default = 1
+applies = ["company", "product", "service"]

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>plainsight</title><link rel="stylesheet" href="/app.css"></head>
+<body>
+<header class="top">
+  <div class="brand">plainsight<small id="ver"></small></div>
+  <nav id="nav">
+    <button data-tab="check" class="on">Check</button>
+    <button data-tab="profile">My values</button>
+    <button data-tab="settings">Settings</button>
+    <button data-tab="history">History</button>
+  </nav>
+  <span class="pill" id="aipill">AI: ...</span>
+  <button class="btn ghost small" id="theme" title="Toggle light/dark">◐</button>
+</header>
+<main>
+  <section id="tab-check">
+    <h2>Check something</h2>
+    <p class="sub">A company, product, service or place, measured against <b>your</b> values, with sources.</p>
+    <form id="cf" class="card">
+      <label>What are you checking?</label>
+      <div class="kinds" id="kinds"></div>
+      <div class="sep"></div>
+      <div class="row">
+        <div style="flex:2"><label for="name" id="namel">Name</label><input type="text" id="name" placeholder="e.g. the name of a brand or business" autocomplete="off" required></div>
+        <div id="sitew"><label for="site">Official website <span class="muted">(optional)</span></label><input type="text" id="site" placeholder="example.com" autocomplete="off"></div>
+        <div id="nearw" hidden><label for="near">City / area</label><input type="text" id="near" placeholder="Salt Lake City, UT" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:12px;align-items:end">
+        <div><label for="mode">Sources</label>
+          <select id="mode"><option value="curated">Curated: vetted sources only</option><option value="custom">Custom: only sites I listed</option><option value="open">Open: whole web (forums stay unverified)</option></select></div>
+        <div style="flex:0 0 auto"><button class="btn" id="go">Check it</button></div>
+      </div>
+      <p class="hint" id="modehint"></p>
+    </form>
+    <div id="run" hidden class="card"><div id="runlabel" class="muted">Starting...</div><div class="progress"><i id="bar"></i></div><div id="log"></div></div>
+    <div id="result"></div>
+  </section>
+
+  <section id="tab-profile" hidden>
+    <h2>My values</h2>
+    <p class="sub">Tell it what matters to you. Facts stay neutral: you decide which ones are good, bad, or irrelevant. Changes save automatically.</p>
+    <div class="card"><h3>Quick start: presets</h3><p class="hint" style="margin-bottom:10px">Presets only adjust the sliders below. Stack as many as you like, then fine-tune.</p><div class="presets" id="presets"></div></div>
+    <div class="card"><h3>Anything else I should know?</h3><p class="hint" style="margin-bottom:8px">Free text. Used when writing the summary of each result.</p>
+      <textarea id="instr" placeholder="e.g. I'm buying for a 7-year-old. I don't mind small businesses having weak privacy policies, but big tech should be held to a higher standard."></textarea></div>
+    <div class="card"><h3>Your own questions</h3><p class="hint" style="margin-bottom:8px">Anything the built-in list doesn't cover. Answered yes/no from sources.</p>
+      <div id="customs"></div>
+      <div class="row" style="margin-top:8px;align-items:end"><div style="flex:3"><input type="text" id="cq" placeholder="Does it sponsor hunting or trophy-hunting events?"></div>
+      <div style="flex:0 0 auto"><button class="btn ghost" id="cadd" type="button">Add question</button></div></div></div>
+    <h3 style="margin:20px 0 4px">Categories</h3>
+    <p class="hint">Slider = how much you care (0 skips the category). Under each: <b>avoid</b> / <b>don't care</b> / <b>want</b>. ⚑ marks a deal-breaker.</p>
+    <div id="cats"></div>
+    <div style="margin-top:18px"><button class="btn danger small" id="presetreset">Reset everything</button></div>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <h2>Settings</h2><p class="sub">Which AI reads the sources, and where it's allowed to look.</p>
+    <div class="card"><h3>AI model</h3>
+      <div class="row" style="margin-top:10px">
+        <div><label for="prov">Provider</label><select id="prov"></select></div>
+        <div><label for="model">Model</label><input type="text" id="model" list="mlist" autocomplete="off"><datalist id="mlist"></datalist></div></div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="burl">Base URL <span class="muted">(optional)</span></label><input type="text" id="burl" placeholder="" autocomplete="off"></div></div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="akey">API key</label><input type="password" id="akey" autocomplete="off" placeholder=""><p class="hint" id="akeyhint"></p></div>
+        <div><label for="akenv">…or read it from an environment variable</label><input type="text" id="akenv" placeholder="OPENAI_API_KEY" autocomplete="off"></div></div>
+      <p class="hint" id="provhint"></p>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn ghost" id="test" type="button">Test connection</button><span id="testres" class="small"></span></div></div>
+    <div class="card"><h3>Double-check quotes</h3>
+      <p class="hint" style="margin:4px 0 10px">After the AI pulls out a quote, a second pass re-reads it in context and removes quotes that don't really answer the question (for example "shares data with vendors" counted as "sells your data"). Removed quotes are still listed in the result so you can see them. Slower, but noticeably more accurate.</p>
+      <label class="chk"><input type="checkbox" id="vOn"> Double-check every quote</label>
+      <div id="vOpts" style="margin:8px 0 0 26px">
+        <label class="chk"><input type="checkbox" id="vSame"> Use the same AI as above</label>
+        <div id="vOther">
+          <div class="row" style="margin-top:6px"><div><label for="vprov">Provider</label><select id="vprov"></select></div>
+            <div><label for="vmodel">Model</label><input type="text" id="vmodel" list="mlist" autocomplete="off"></div></div>
+          <div class="row" style="margin-top:10px"><div><label for="vburl">Base URL <span class="muted">(optional)</span></label><input type="text" id="vburl" autocomplete="off"></div></div>
+          <div class="row" style="margin-top:10px"><div><label for="vkey">API key</label><input type="password" id="vkey" autocomplete="off"><p class="hint" id="vkeyhint"></p></div>
+            <div><label for="vkenv">…or environment variable</label><input type="text" id="vkenv" placeholder="ANTHROPIC_API_KEY" autocomplete="off"></div></div>
+          <p class="hint">Tip: a small local model can do the reading while a stronger cloud model does the checking. Only the short quote and the text around it are sent to the checking AI.</p>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn ghost" id="vtest" type="button">Test checking AI</button><span id="vtestres" class="small"></span></div>
+      </div></div>
+    <div class="card"><h3>Where it looks</h3>
+      <div class="row" style="margin-top:10px"><div><label for="smode">Default source mode</label>
+        <select id="smode"><option value="curated">Curated: vetted sources only</option><option value="custom">Custom: only sites I list</option><option value="open">Open: whole web</option></select></div>
+        <div><label for="maxd">Max sources per category</label><input type="number" id="maxd" min="1" max="20"></div></div>
+      <div style="margin-top:12px"><label for="csites">My sites <span class="muted">(one per line; used by Custom mode)</span></label><textarea id="csites" placeholder="example.org&#10;myfavouriteblog.com"></textarea>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="addcur"> Also use the curated list in Custom mode</label></div>
+      <div class="row" style="margin-top:12px"><div><label for="sprov">Search engine</label><select id="sprov"></select></div>
+        <div><label for="skey">Search API key <span class="muted">(Brave)</span></label><input type="password" id="skey" autocomplete="off"><p class="hint" id="skeyhint"></p></div>
+        <div><label for="surl">SearXNG URL</label><input type="text" id="surl" autocomplete="off"></div></div>
+      <details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">Curated sources: switch any of them off</summary>
+        <p class="hint" style="margin:8px 0">Tier decides how much a source can prove: <b>registry</b> (regulators, certifiers), <b>reference</b> (encyclopedias, rating projects), <b>news</b> (established newsrooms). Forums and social media are always <b>unverified</b>. A source you switch off is never searched, and if it turns up in Open mode it counts as unvetted.</p>
+        <div id="curlist"></div></details></div>
+    <div class="card"><h3>Alternatives</h3><p class="hint" style="margin:4px 0 10px">After a check, suggest other products or services you might prefer. Names come only from text the AI actually read, with the source shown. Suggestions are not scored.</p>
+      <label class="chk"><input type="checkbox" id="altOn"> Suggest alternatives</label>
+      <div id="altOpts" style="margin:8px 0 0 26px">
+        <label class="chk"><input type="checkbox" id="altAT"> AlternativeTo (reads search-result summaries; the site itself blocks scripts, so full pages can't be read)</label>
+        <label class="chk"><input type="checkbox" id="altWeb"> General web search (reads the top "best alternatives to…" articles; slower, and these are blogs, so each suggestion is labelled unvetted)</label>
+        <div style="max-width:220px;margin-top:8px"><label for="altMax">Max suggestions</label><input type="number" id="altMax" min="1" max="20"></div></div></div>
+    <button class="btn" id="saveset">Save settings</button> <span id="saveres" class="small muted"></span>
+  </section>
+
+  <section id="tab-history" hidden><h2>History</h2><p class="sub">Past checks, saved on this computer.</p><div class="card" id="hist"></div></section>
+</main>
+<script src="/app.js"></script></body></html>

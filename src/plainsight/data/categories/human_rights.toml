@@ -1,0 +1,36 @@
+id = "human_rights"
+name = "Human rights"
+blurb = "Documented harms to people in the supply chain and the world"
+link_keywords = ["human rights", "modern slavery", "supplier", "supply chain", "ethic", "conduct"]
+search_terms = "human rights forced labor supply chain violations"
+[[fact]]
+id = "hr.forced_labor"
+q = "Has it been credibly linked to forced labor or child labor in its supply chain?"
+hint = "Counts only credible allegations or findings of forced or child labor linked to this company or its supply chain. A company campaigning against forced labor, or a policy that forbids it, is not a 'yes'."
+default = -1
+applies = ["company", "product"]
+[[fact]]
+id = "hr.supply_transparency"
+q = "Does it publish a supplier list or a modern slavery / human rights due-diligence statement?"
+default = 1
+applies = ["company"]
+[[fact]]
+id = "hr.conflict_minerals"
+q = "Does it source from conflict zones or has it been linked to conflict minerals?"
+default = -1
+applies = ["company", "product"]
+[[fact]]
+id = "hr.surveillance_sales"
+q = "Has it sold surveillance, weapons or censorship technology to governments accused of human rights abuses?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "hr.sanctions_or_fines"
+q = "Has it faced major government fines or legal findings over human rights or labor abuses?"
+default = -1
+applies = ["company"]
+[[fact]]
+id = "hr.operations_in_contested"
+q = "Does it operate in, or profit from, territories subject to international sanctions or occupation disputes?"
+default = -1
+applies = ["company"]

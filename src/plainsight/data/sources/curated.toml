@@ -1,0 +1,165 @@
+# The curated source list. Tier decides how much a source can prove:
+#   registry  - governments, regulators, certifiers, standards bodies (can establish a fact)
+#   reference - encyclopedias and long-running independent rating projects
+#   news      - established newsrooms with corrections policies
+#   community - forums, social media, blogs (reported only - never scored)
+# `cats` lists the categories a domain is searched for. Add your own in config.toml.
+
+[[site]]
+domain = "wikipedia.org"
+tier = "reference"
+cats = ["*"]
+note = "Anyone can edit it; useful for context but check the cited sources."
+[[site]]
+domain = "consumerrights.wiki"
+tier = "reference"
+cats = ["consumer_rights", "privacy", "security", "ai_usage"]
+note = "Community-edited wiki (CC BY-SA) documenting consumer-hostile practices, with citations."
+[[site]]
+domain = "tosdr.org"
+tier = "reference"
+cats = ["privacy", "consumer_rights", "security", "ai_usage", "parental"]
+[[site]]
+domain = "privacyguides.org"
+tier = "reference"
+cats = ["privacy", "security", "consumer_rights"]
+[[site]]
+domain = "eff.org"
+tier = "reference"
+cats = ["privacy", "security", "consumer_rights", "ai_usage"]
+[[site]]
+domain = "ftc.gov"
+tier = "registry"
+cats = ["privacy", "consumer_rights", "environment", "parental", "security"]
+[[site]]
+domain = "sec.gov"
+tier = "registry"
+cats = ["political", "employees", "environment", "human_rights"]
+[[site]]
+domain = "opensecrets.org"
+tier = "registry"
+cats = ["political"]
+[[site]]
+domain = "fec.gov"
+tier = "registry"
+cats = ["political"]
+[[site]]
+domain = "hrc.org"
+tier = "reference"
+cats = ["political", "employees"]
+[[site]]
+domain = "osha.gov"
+tier = "registry"
+cats = ["employees"]
+[[site]]
+domain = "dol.gov"
+tier = "registry"
+cats = ["employees", "human_rights"]
+[[site]]
+domain = "nlrb.gov"
+tier = "registry"
+cats = ["employees", "political"]
+[[site]]
+domain = "epa.gov"
+tier = "registry"
+cats = ["environment"]
+[[site]]
+domain = "sbti.org"
+tier = "registry"
+cats = ["environment"]
+[[site]]
+domain = "sciencebasedtargets.org"
+tier = "registry"
+cats = ["environment"]
+[[site]]
+domain = "cdp.net"
+tier = "reference"
+cats = ["environment"]
+[[site]]
+domain = "business-humanrights.org"
+tier = "reference"
+cats = ["human_rights", "employees", "environment"]
+[[site]]
+domain = "wikirate.org"
+tier = "reference"
+cats = ["human_rights", "employees", "environment"]
+[[site]]
+domain = "ethicalconsumer.org"
+tier = "reference"
+cats = ["human_rights", "animal_rights", "environment", "employees", "political"]
+[[site]]
+domain = "goodonyou.eco"
+tier = "reference"
+cats = ["human_rights", "animal_rights", "environment", "employees"]
+[[site]]
+domain = "leapingbunny.org"
+tier = "registry"
+cats = ["animal_rights"]
+[[site]]
+domain = "crueltyfree.peta.org"
+tier = "reference"
+cats = ["animal_rights"]
+default_off = true
+note = "Off by default so you can choose whether to rely on it. Turn on to include its cruelty-free list."
+[[site]]
+domain = "vegansociety.com"
+tier = "registry"
+cats = ["animal_rights"]
+[[site]]
+domain = "ifanca.org"
+tier = "registry"
+cats = ["religious"]
+[[site]]
+domain = "hfsaa.org"
+tier = "registry"
+cats = ["religious"]
+[[site]]
+domain = "ou.org"
+tier = "registry"
+cats = ["religious"]
+[[site]]
+domain = "star-k.org"
+tier = "registry"
+cats = ["religious"]
+[[site]]
+domain = "esrb.org"
+tier = "registry"
+cats = ["parental"]
+[[site]]
+domain = "pegi.info"
+tier = "registry"
+cats = ["parental"]
+[[site]]
+domain = "commonsensemedia.org"
+tier = "reference"
+cats = ["parental", "ai_usage", "privacy"]
+[[site]]
+domain = "reuters.com"
+tier = "news"
+cats = ["*"]
+[[site]]
+domain = "apnews.com"
+tier = "news"
+cats = ["*"]
+[[site]]
+domain = "bbc.com"
+tier = "news"
+cats = ["*"]
+[[site]]
+domain = "npr.org"
+tier = "news"
+cats = ["*"]
+[[site]]
+domain = "propublica.org"
+tier = "news"
+cats = ["*"]
+[[site]]
+domain = "theguardian.com"
+tier = "news"
+cats = ["*"]
+
+# Domains that are always treated as community tier in "open" mode.
+[community]
+domains = ["reddit.com", "x.com", "twitter.com", "facebook.com", "tiktok.com", "quora.com",
+           "medium.com", "substack.com", "youtube.com", "instagram.com", "threads.net",
+           "tumblr.com", "4chan.org", "trustpilot.com", "yelp.com", "pinterest.com"]
