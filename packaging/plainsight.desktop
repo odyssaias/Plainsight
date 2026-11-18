@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=plainsight
+Comment=Check companies, products, services and places against your values
+Exec=plainsight
+Terminal=false
+Categories=Utility;Network;

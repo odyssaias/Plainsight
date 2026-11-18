@@ -129,8 +129,9 @@ def main(argv=None):
     elif a.cmd == "mcp":
         from .mcp_server import run
         run()
-    else:
-        ap.print_help()
+    else:                                   # no command (e.g. double-clicked binary): open the app
+        from .web import serve
+        serve(8777, True)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,21 @@ ToS;DR, Consumer Rights Wiki, OpenStreetMap, Open Food Facts, official sites), a
 alternatives suggestions, local web UI (`plainsight serve`), CLI, MCP server.
 Not yet: packaged Windows/Linux builds, more connectors (campaign-finance, SEC filings, EPA enforcement, certifier lists).
 
+## Install
+
+**Download** the app for your system from the project's Releases page (Linux and Windows builds are produced by
+`.github/workflows/build.yml`). Run it; it opens in your browser at http://127.0.0.1:8777. Nothing is installed and
+nothing leaves your computer except the requests to the public sources you enable and, if you choose one, your AI provider.
+
+**From source** (needs Python 3.11+):
+
+    pip install -e .
+    plainsight            # opens the app (same as `plainsight serve`)
+
+**Build the single-file app yourself:** `pip install pyinstaller && python packaging/build.py` (output in `dist/`).
+
+On first run the app tells you if no AI is set up. A local model (Ollama) is free; otherwise add an API key under Settings.
+
 ## Quick start
 
     uv venv && uv pip install -e .

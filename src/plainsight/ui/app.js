@@ -40,11 +40,25 @@ $('#theme').onclick = () => { document.documentElement.classList.toggle('light')
 if (localStorage.theme === 'light') document.documentElement.classList.add('light');
 
 /* ---------- init ---------- */
+async function firstRunCheck() {
+  const l = S.config.llm; let msg = '';
+  if (l.provider === 'ollama') {
+    try { const m = await api('/api/ollama-models');
+      if (!m.length) msg = 'No local AI was found. Install <a href="https://ollama.com" target="_blank" rel="noopener noreferrer">Ollama</a> and download a model (for example <code>ollama pull qwen3:8b</code>), or switch to an API key under <b>Settings</b>.';
+      else if (!m.includes(l.model)) msg = `The model <b>${esc(l.model)}</b> isn't installed in Ollama. Installed: ${m.map(esc).join(', ')}. Pick one under <b>Settings</b>.`;
+    } catch {}
+  } else if (!l.api_key_set && !l.api_key_env && !/localhost|127\.0\.0\.1/.test(l.base_url)) {
+    msg = `No API key is set for <b>${esc(l.provider)}</b>. Add one under <b>Settings</b>, or switch to a local model.`;
+  }
+  $('#setup').innerHTML = msg ? `<div class="note">${msg}</div>` : '';
+}
+
 async function init() {
   S = await api('/api/state');
   $('#ver').textContent = 'v' + S.version;
   renderKinds(); renderPresets(); renderCats(); renderCustoms(); renderSettings(); updateAIPill();
   $('#instr').value = S.profile.instructions || '';
+  firstRunCheck();
   $('#mode').value = S.config.sources.mode; $('#modehint').textContent = MODE_HINT[$('#mode').value];
   if (!S.profile.presets.length && !Object.keys(S.profile.stances).length && !Object.keys(S.profile.care).length)
     $('#result').innerHTML = '<div class="note">New here? Open <b>My values</b> and pick a preset or two first, otherwise every category uses neutral defaults.</div>';
@@ -240,7 +254,7 @@ function form() {
       search_provider:$('#sprov').value, search_api_key:$('#skey').value, searxng_url:$('#surl').value, disabled_sites:disabled, fec_api_key:$('#fkey').value, fec_api_key_env:$('#fkenv').value, contact_email:$('#cmail').value}};
 }
 $('#saveset').onclick = async () => {
-  try { S.config = await api('/api/config', form()); renderSettings(); updateAIPill(); $('#mode').value = S.config.sources.mode; $('#modehint').textContent = MODE_HINT[$('#mode').value]; $('#saveres').textContent = 'Saved ✓'; setTimeout(() => $('#saveres').textContent = '', 2500); }
+  try { S.config = await api('/api/config', form()); renderSettings(); updateAIPill(); firstRunCheck(); $('#mode').value = S.config.sources.mode; $('#modehint').textContent = MODE_HINT[$('#mode').value]; $('#saveres').textContent = 'Saved ✓'; setTimeout(() => $('#saveres').textContent = '', 2500); }
   catch (e) { $('#saveres').textContent = 'Could not save: ' + e.message; }
 };
 $('#vtest').onclick = async () => {

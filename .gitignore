@@ -7,3 +7,6 @@ build/
 config.toml
 *.key
 .env
+dist/
+build/
+*.spec
