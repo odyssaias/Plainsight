@@ -27,6 +27,7 @@ applies = ["company"]
 [[fact]]
 id = "hr.sanctions_or_fines"
 q = "Has it faced major government fines or legal findings over human rights or labor abuses?"
+hint = "Counts only fines or legal findings about human rights or labor abuses. Antitrust, price-fixing, tax or consumer-protection cases are irrelevant."
 default = -1
 applies = ["company"]
 [[fact]]

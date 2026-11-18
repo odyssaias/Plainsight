@@ -468,3 +468,41 @@ def test_fec_ignores_committee_with_different_name(monkeypatch):
     _fake_fec(monkeypatch, [("A", 90000)], {"A": "REP"}, pac_name="SOMEONE ELSE ENTIRELY PAC")
     f, n = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right"})
     assert f == [] and n == []
+
+
+# ---- OpenAI-compatible: empty reply from a thinking model is retried, not accepted ----
+def test_openai_compat_retries_empty_length_reply(monkeypatch):
+    from plainsight.llm.openai_compat import OpenAICompat
+    calls = []
+
+    def fake_post(self, body, headers):
+        calls.append(dict(body))
+        if len(calls) == 1:
+            return {"finish_reason": "length", "message": {"content": ""}}
+        return {"finish_reason": "stop", "message": {"content": "ok"}}
+    monkeypatch.setattr(OpenAICompat, "_post", fake_post)
+    out = OpenAICompat("m", "http://x/v1", "k").complete_text("s", "u", max_tokens=8)
+    assert out == "ok" and calls[1]["max_tokens"] >= 1200 and calls[1].get("reasoning_effort") == "none"
+
+
+def test_openai_compat_empty_reply_raises(monkeypatch):
+    import pytest
+    from plainsight.llm.base import LLMError
+    from plainsight.llm.openai_compat import OpenAICompat
+    monkeypatch.setattr(OpenAICompat, "_post", lambda self, b, h: {"finish_reason": "stop", "message": {"content": ""}})
+    with pytest.raises(LLMError):
+        OpenAICompat("m", "http://x/v1", "k").complete_text("s", "u")
+
+
+def test_openai_compat_retries_truncated_json(monkeypatch):
+    from plainsight.llm.openai_compat import OpenAICompat
+    calls = []
+
+    def fake_post(self, body, headers):
+        calls.append(dict(body))
+        if len(calls) == 1:
+            return {"finish_reason": "length", "message": {"content": '{"reason": "The passage mentions collectin'}}
+        return {"finish_reason": "stop", "message": {"content": '{"reason": "ok", "verdict": "supports"}'}}
+    monkeypatch.setattr(OpenAICompat, "_post", fake_post)
+    out = OpenAICompat("m", "http://x/v1", "k").complete_json("s", "u", {"type": "object"}, max_tokens=220)
+    assert out["verdict"] == "supports" and len(calls) == 2

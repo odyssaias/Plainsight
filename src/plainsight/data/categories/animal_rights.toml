@@ -28,12 +28,13 @@ applies = ["company", "product", "place"]
 [[fact]]
 id = "an.animal_derived"
 q = "Does it use animal-derived materials such as leather, fur, wool, down, silk or gelatin?"
-hint = "Insect- and bee-derived materials (honey, beeswax, silk, carmine, lanolin) ARE animal-derived, so they make the answer 'yes'."
+hint = "Answer 'no' only if the text says the COMPANY uses no animal-derived materials. A statement that one product, line or brand is animal-free says nothing about the company as a whole: that is irrelevant, not a 'no'."
 default = 0
 applies = ["company", "product"]
 [[fact]]
 id = "an.welfare_violations"
 q = "Has it been cited for animal welfare violations?"
+hint = "Counts only an official citation, fine or finding about animal welfare. A general remark that animal welfare was among the topics of controversy or criticism is an allegation: partial."
 default = -1
 applies = ["company"]
 [[fact]]

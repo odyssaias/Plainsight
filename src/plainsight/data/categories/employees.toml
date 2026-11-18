@@ -11,7 +11,7 @@ applies = ["company"]
 [[fact]]
 id = "emp.wage_violations"
 q = "Has it been cited or fined for wage theft or wage-and-hour violations?"
-hint = "Counts: official citations, settlements, or an admission of owing wages. Allegations alone make it 'partial'."
+hint = "Counts only citations, settlements or admissions about unpaid or underpaid wages. Antitrust, price-fixing or other legal cases are irrelevant."
 default = -1
 applies = ["company"]
 [[fact]]

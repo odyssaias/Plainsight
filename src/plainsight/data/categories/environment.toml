@@ -26,6 +26,7 @@ applies = ["company"]
 [[fact]]
 id = "env.greenwashing"
 q = "Has a regulator or court found its environmental claims misleading (greenwashing)?"
+hint = "Counts only a finding by a regulator or court that environmental claims were misleading. A settlement with an advocacy group, or criticism, is partial."
 default = -1
 applies = ["company", "product"]
 [[fact]]

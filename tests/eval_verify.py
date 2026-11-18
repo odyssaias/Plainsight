@@ -16,7 +16,9 @@ cfg = load_config()
 specs = sys.argv[1:] or [f"{cfg['llm']['provider']}:{cfg['llm']['model']}"]
 for spec in specs:
     prov, model = spec.split(":", 1)
-    llm = PROVIDERS[prov](model=model)
+    from plainsight.config import resolve_key
+    kw = {"base_url": cfg["llm"]["base_url"], "api_key": resolve_key(cfg["llm"])} if cfg["llm"]["provider"] == prov else {}
+    llm = PROVIDERS[prov](model=model, **kw)
     v = Verifier(llm, 1)
     ok = 0; t0 = time.time(); bad = []
     for c in cases:
