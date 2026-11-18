@@ -28,7 +28,7 @@ def text(rep: Report, evidence: dict | None = None, verbose: bool = False) -> st
             for f in c.facts:
                 if f.fact_id == k.fact_id:
                     for e in f.evidence[:2]:
-                        out.append(f'        "{e.quote[:150]}"')
+                        out.append(f'        "{e.quote[:150]}"' + ("  [computed from registry data]" if e.structured else ""))
                         out.append(f"        - {e.title[:60]} [{e.tier}] {e.url}")
     if rep.alternatives or rep.alt_note:
         out.append("\nALTERNATIVES (suggestions named in sources; not scored)")

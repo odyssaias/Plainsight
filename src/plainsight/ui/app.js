@@ -131,9 +131,9 @@ function factHtml(k, f) {
   const [sym, lab, cls] = MARK[k.outcome] || MARK.unknown;
   let h = `<div class="fact"><div class="fh"><b class="${cls}" title="${lab}" style="width:16px">${sym}</b><div class="q">${esc(k.question)}${k.deal_breaker ? ' <span title="deal-breaker">⚑</span>' : ''}</div>
     <div class="muted small" style="text-align:right">${k.answer !== 'unknown' ? esc(k.answer) + ' · ' : ''}${esc(STAT[k.status] || k.status)}</div></div>`;
-  (f?.evidence || []).slice(0, 3).forEach(e => h += `<div class="ev"><blockquote>“${esc(e.quote)}”</blockquote>
+  (f?.evidence || []).slice(0, 3).forEach(e => h += `<div class="ev"><blockquote>${e.structured ? '' : '“'}${esc(e.quote)}${e.structured ? '' : '”'}</blockquote>
     <div class="src"><span class="tier t-${esc(e.tier)}">${esc(TIER_LABEL[e.tier] || e.tier)}</span><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc((e.title || e.url).slice(0, 70))}</a>
-    ${e.checked ? '<span class="chk-badge" title="Re-read in context by the checking AI">✓ double-checked</span>' : '<span class="chk-badge no" title="Not re-checked">unchecked</span>'}</div>
+    ${e.structured ? '<span class="chk-badge" title="Calculated directly from the registry\'s own records; no AI reading involved">▦ computed from registry data</span>' : e.checked ? '<span class="chk-badge" title="Re-read in context by the checking AI">✓ double-checked</span>' : '<span class="chk-badge no" title="Not re-checked">unchecked</span>'}</div>
     ${e.note ? `<div class="adj">${esc(e.note)}</div>` : ''}</div>`);
   const rej = f?.rejected || [];
   if (rej.length) h += `<details class="rej"><summary>${rej.length} quote${rej.length > 1 ? 's' : ''} removed by the double-check</summary>` +
@@ -202,6 +202,8 @@ function renderSettings() {
   $('#model').value = c.llm.model; $('#burl').value = c.llm.base_url; $('#akenv').value = c.llm.api_key_env; $('#akey').value = '';
   $('#smode').value = c.sources.mode; $('#maxd').value = c.sources.max_docs_per_category; $('#csites').value = c.sources.custom_sites.join('\n');
   $('#addcur').checked = c.sources.add_to_curated; $('#surl').value = c.sources.searxng_url; $('#skey').value = '';
+  $('#fkenv').value = c.sources.fec_api_key_env; $('#fkey').value = ''; $('#cmail').value = c.sources.contact_email;
+  $('#fkeyhint').textContent = c.sources.fec_api_key_set ? 'A key is saved. Leave blank to keep it, or type "__clear__" to remove it.' : '';
   const off = new Set(c.sources.disabled_sites);
   $('#curlist').innerHTML = S.curated.map(x => `<div class="src-row ${off.has(x.domain) ? 'off' : ''}"><input type="checkbox" class="cur" data-d="${esc(x.domain)}" id="cur-${esc(x.domain)}" ${off.has(x.domain) ? '' : 'checked'}>
     <label class="t" for="cur-${esc(x.domain)}" style="margin:0;cursor:pointer"><span class="d">${esc(x.domain)}</span> <span class="tier t-${x.tier}">${x.tier}</span><div class="nt">${esc(x.note || '')}</div></label></div>`).join('');
@@ -235,7 +237,7 @@ function form() {
     alternatives:{enabled:$('#altOn').checked, use_alternativeto:$('#altAT').checked, use_web_search:$('#altWeb').checked, max_results:+$('#altMax').value || 5},
     llm:{provider:$('#prov').value, model:$('#model').value, base_url:$('#burl').value, api_key:$('#akey').value, api_key_env:$('#akenv').value},
     sources:{mode:$('#smode').value, max_docs_per_category:+$('#maxd').value || 6, custom_sites:$('#csites').value, add_to_curated:$('#addcur').checked,
-      search_provider:$('#sprov').value, search_api_key:$('#skey').value, searxng_url:$('#surl').value, disabled_sites:disabled}};
+      search_provider:$('#sprov').value, search_api_key:$('#skey').value, searxng_url:$('#surl').value, disabled_sites:disabled, fec_api_key:$('#fkey').value, fec_api_key_env:$('#fkenv').value, contact_email:$('#cmail').value}};
 }
 $('#saveset').onclick = async () => {
   try { S.config = await api('/api/config', form()); renderSettings(); updateAIPill(); $('#mode').value = S.config.sources.mode; $('#modehint').textContent = MODE_HINT[$('#mode').value]; $('#saveres').textContent = 'Saved ✓'; setTimeout(() => $('#saveres').textContent = '', 2500); }

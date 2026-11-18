@@ -21,7 +21,7 @@ from .models import KINDS, Subject
 from .profile import apply_presets, remove_preset
 
 LOCK = threading.Lock()                     # one check at a time: a single local model/GPU
-SECRET_KEYS = {("llm", "api_key"), ("sources", "search_api_key"), ("verify", "api_key")}
+SECRET_KEYS = {("llm", "api_key"), ("sources", "search_api_key"), ("sources", "fec_api_key"), ("verify", "api_key")}
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/app.css": "app.css"}
 MIME = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}
 MODES = ("curated", "custom", "open")

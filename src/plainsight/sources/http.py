@@ -48,12 +48,12 @@ def cache_put(kind: str, key: str, value) -> None:
         pass
 
 
-def get_json(url: str, params: dict | None = None, headers: dict | None = None):
+def get_json(url: str, params: dict | None = None, headers: dict | None = None, timeout: float | None = None):
     key = url + json.dumps(params or {}, sort_keys=True)
     hit = cache_get("json", key)
     if hit is not None:
         return hit
-    r = client().get(url, params=params, headers={"User-Agent": API_UA, **(headers or {})})
+    r = client().get(url, params=params, headers={"User-Agent": API_UA, **(headers or {})}, **({"timeout": timeout} if timeout else {}))
     r.raise_for_status()
     data = r.json()
     cache_put("json", key, data)

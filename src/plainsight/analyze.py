@@ -5,7 +5,7 @@ import re
 
 from . import catalog
 from .llm import LLM, LLMError
-from .models import CONFIRMING, SELF_REPORT, Doc, Evidence, FactResult, Subject
+from .models import CONFIRMING, SELF_REPORT, Doc, Evidence, Finding, FactResult, Subject
 from .analyze_rules import NEG
 from .verify import Verifier
 from .profile import stance
@@ -83,6 +83,16 @@ def context_around(quote: str, text: str, width: int = 700) -> str:
         return quote
     a, b = max(0, i - width), min(len(text), i + len(quote) + width)
     return ("..." if a else "") + text[a:b].strip() + ("..." if b < len(text) else "")
+
+
+def add_findings(results: dict[str, FactResult], findings: list[Finding]) -> None:
+    """Attach registry-computed answers to a category's results and recompute each affected fact's status."""
+    for f in findings:
+        r = results.get(f.fact_id)
+        if r is None:
+            continue
+        r.evidence.append(Evidence(f.answer, f.quote, f.url, f.title, f.tier, "", checked=True, note=f.note, structured=True))
+        r.status, r.answer = _status(r.evidence)
 
 
 def _status(evs: list[Evidence]) -> tuple[str, str]:

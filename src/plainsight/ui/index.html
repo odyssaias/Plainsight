@@ -90,6 +90,13 @@
       <div class="row" style="margin-top:12px"><div><label for="sprov">Search engine</label><select id="sprov"></select></div>
         <div><label for="skey">Search API key <span class="muted">(Brave)</span></label><input type="password" id="skey" autocomplete="off"><p class="hint" id="skeyhint"></p></div>
         <div><label for="surl">SearXNG URL</label><input type="text" id="surl" autocomplete="off"></div></div>
+      <details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">Keys for government data (optional)</summary>
+        <p class="hint" style="margin:8px 0">Some public registries are queried directly. They work without any setup except where noted. These are only sent to the government service they belong to.</p>
+        <div class="row"><div><label for="fkey">FEC API key <span class="muted">(political donations)</span></label><input type="password" id="fkey" autocomplete="off"><p class="hint" id="fkeyhint"></p></div>
+          <div><label for="fkenv">…or environment variable</label><input type="text" id="fkenv" placeholder="FEC_API_KEY" autocomplete="off"></div></div>
+        <p class="hint">Free from <a href="https://api.data.gov/signup/" target="_blank" rel="noopener noreferrer">api.data.gov/signup</a>. Without one, a shared demo key is used and runs out after a few lookups.</p>
+        <div class="row" style="margin-top:10px"><div><label for="cmail">Your contact email <span class="muted">(SEC filings: CEO pay ratio)</span></label><input type="text" id="cmail" autocomplete="off" placeholder="you@example.com"></div></div>
+        <p class="hint">The SEC requires a real contact in the request header. It's sent only to sec.gov. Leave blank to skip SEC lookups.</p></details>
       <details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">Curated sources: switch any of them off</summary>
         <p class="hint" style="margin:8px 0">Tier decides how much a source can prove: <b>registry</b> (regulators, certifiers), <b>reference</b> (encyclopedias, rating projects), <b>news</b> (established newsrooms). Forums and social media are always <b>unverified</b>. A source you switch off is never searched, and if it turns up in Open mode it counts as unvetted.</p>
         <div id="curlist"></div></details></div>

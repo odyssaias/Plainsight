@@ -34,6 +34,9 @@ DEFAULT_CONFIG = {
         "max_docs_per_category": 6,
         # curated sources the user has switched off (any domain; subdomains included)
         "disabled_sites": ["crueltyfree.peta.org"],
+        "fec_api_key": "",              # free key from https://api.data.gov/signup (the shared demo key runs out almost at once)
+        "fec_api_key_env": "",
+        "contact_email": "",            # SEC requires a real contact in the User-Agent for filings downloads; blank = SEC skipped
     },
     "verify": {
         "enabled": True,                # re-read every extracted quote in context and keep only ones that truly answer

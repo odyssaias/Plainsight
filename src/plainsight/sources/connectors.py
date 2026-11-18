@@ -54,11 +54,19 @@ def wikidata_facts(subject: Subject) -> str:
         site = first("P856")
         if site and not subject.site:
             subject.site = re.sub(r"^https?://(www\.)?", "", site).split("/")[0]
+        cik = first("P5531")
+        if isinstance(cik, str) and cik.strip().isdigit() and not subject.cik:
+            subject.cik = cik.strip().zfill(10)
         parent = first("P749") or first("P127")
         if isinstance(parent, dict) and parent.get("id"):
             lab = http.get_json("https://www.wikidata.org/w/api.php", {
-                "action": "wbgetentities", "ids": parent["id"], "props": "labels", "languages": "en", "format": "json"})
-            subject.parent = lab["entities"][parent["id"]]["labels"]["en"]["value"]
+                "action": "wbgetentities", "ids": parent["id"], "props": "labels|claims", "languages": "en", "format": "json"})
+            pe = lab["entities"][parent["id"]]
+            subject.parent = pe["labels"]["en"]["value"]
+            pc = pe.get("claims", {}).get("P5531")
+            pv = pc[0]["mainsnak"].get("datavalue", {}).get("value") if pc else None
+            if isinstance(pv, str) and pv.strip().isdigit():
+                subject.parent_cik = pv.strip().zfill(10)
         return ""
     except (httpx.HTTPError, KeyError, ValueError):
         return ""

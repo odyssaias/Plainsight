@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict
 
 from . import catalog
-from .analyze import analyze_category
+from .analyze import add_findings, analyze_category
 from .config import load_config, load_profile
 from .llm import LLM, LLMError, make_llm, make_verify_llm
 from .verify import Verifier
@@ -13,6 +13,7 @@ from .models import CategoryReport, Concern, FactResult, Report, Subject
 from .profile import care, stance
 from .scoring import STATUS_WEIGHT, build_report
 from .sources.gather import Gatherer
+from .sources import registries
 from .sources import http
 
 SUMMARY_SYSTEM = (
@@ -98,19 +99,30 @@ def check(subject: Subject, cfg: dict | None = None, profile: dict | None = None
     if not cats and not profile.get("custom_questions"):
         raise RuntimeError(f"Your profile has nothing to check for a {subject.kind}: every question that applies to "
                            f"a {subject.kind} is set to 'ignore', or its category is set to 0. Adjust the Profile tab.")
+    findings: list = []
+    if g.curated_on():
+        active = {f.id for cid in cats for f in relevant_facts(cid, subject, profile)}
+        log("Checking registry data")
+        findings, reg_notes = registries.run_all(subject, cfg, active, enabled=g.on, log=log)
+        warnings_pre = reg_notes
+    else:
+        warnings_pre = []
     per_cat: dict[str, dict[str, FactResult]] = {}
     pooled = []
-    warnings: list[str] = []
+    warnings: list[str] = list(warnings_pre)
     for i, cid in enumerate(cats):
         if progress:
             progress(i, len(cats) + 2, catalog.categories()[cid].name)
         log(f"[{i + 1}/{len(cats)}] {catalog.categories()[cid].name}: gathering sources")
         docs = g.docs_for(cid)
         pooled.extend(docs)
-        if not docs:
+        if not docs and not any(f.fact_id in {x.id for x in catalog.categories()[cid].facts} for f in findings):
             warnings.append(f"No sources found for {catalog.categories()[cid].name}.")
         log(f"    {len(docs)} sources; reading")
         per_cat[cid] = analyze_category(llm, subject, cid, docs, profile, log=log, verifier=verifier)
+        mine = [f for f in findings if f.fact_id in per_cat[cid]]
+        if mine:
+            add_findings(per_cat[cid], mine)
     rep = build_report(subject, per_cat, profile, cfg["sources"]["mode"], f"{llm.name}:{llm.model}", warnings)
     qs = profile.get("custom_questions", [])
     if qs:

@@ -357,3 +357,114 @@ def test_negation_ignores_no_longer_and_not_only():
     assert not NEG.search("including, but not limited to, advertisers")
     assert NEG.search("we do not sell your data")
     assert NEG.search("Data is never shared")
+
+
+# ---- registry connectors (pure logic; no network) ----
+from plainsight.sources import registries as R
+from plainsight.analyze import add_findings
+from plainsight.models import Finding
+
+
+def test_pay_ratio_parses_single_clear_number():
+    t = "Pay Ratio. The ratio of the annual total compensation of our CEO to the median employee was 1,019 to 1. We believe this is reasonable."
+    v, sent = R.parse_pay_ratio(t)
+    assert v == 1019 and "1,019 to 1" in sent
+
+
+def test_pay_ratio_refuses_ambiguous_or_missing():
+    assert R.parse_pay_ratio("No ratio disclosed here at all.") is None
+    two = ("The ratio of CEO pay to the median employee was 120 to 1. Last year the ratio of the median employee pay to CEO "
+           "compensation was 300 to 1.")
+    assert R.parse_pay_ratio(two) is None
+
+
+def test_name_matching_is_prefix_on_tokens_not_substring():
+    toks = R._tokens("Example Corp.")
+    assert toks == ["example"]
+    assert R._starts_with_name("EXAMPLE INC PAC FOR GOOD GOVERNMENT", toks)
+    assert not R._starts_with_name("NOT AN EXAMPLE LLC", toks)
+    assert not R._starts_with_name("COUNTER EXAMPLE FARMS", toks)
+
+
+def test_registry_finding_is_confirming_and_flagged_structured():
+    r = {"env.violations": FactResult("env.violations", "q")}
+    add_findings(r, [Finding("env.violations", "yes", "3 facilities, $10,000 in penalties", "https://x.test", "EPA", "registry", "n")])
+    assert r["env.violations"].status == "confirmed" and r["env.violations"].evidence[0].structured
+
+
+def test_registry_conflicts_with_reference_become_disputed():
+    r = {"x": FactResult("x", "q")}
+    r["x"].evidence = [ev("no", "reference")]
+    add_findings(r, [Finding("x", "yes", "q", "https://x.test", "t", "registry")])
+    assert r["x"].status == "disputed"
+
+
+def test_registry_connectors_respect_inactive_facts():
+    s = Subject("Example", "company")
+    cfg = DEFAULT_CONFIG
+    for fn in (R.fec_donations, R.epa_enforcement, R.obf_labels, R.sec_pay_ratio):
+        assert fn(s, cfg, set()) == ([], [])
+
+
+def test_sec_needs_contact_email(monkeypatch):
+    s = Subject("Example", "company", cik="0000000001")
+    f, notes = R.sec_pay_ratio(s, DEFAULT_CONFIG, {"emp.ceo_pay_ratio"})
+    assert f == [] and notes and "email" in notes[0].lower()
+
+
+def test_new_sources_in_curated_and_switchable():
+    from plainsight.sources.tiers import is_off
+    cfg = {**DEFAULT_CONFIG, "sources": {**DEFAULT_CONFIG["sources"], "disabled_sites": ["epa.gov"]}}
+    assert is_off("epa.gov", cfg) and not is_off("fec.gov", cfg)
+    doms = {s["domain"] for s in catalog.curated_sources()["site"]}
+    assert {"fec.gov", "epa.gov", "sec.gov", "openbeautyfacts.org"} <= doms
+
+
+# ---- FEC party split, with simulated API responses ----
+def _fake_fec(monkeypatch, recipients, parties, pac_name="EXAMPLE INC. PAC FOR GOOD GOVERNMENT"):
+    def fake_get(path, params, key):
+        if path == "/names/committees/":
+            return {"results": [{"id": "C1", "name": pac_name}]}
+        if path == "/committees/" and params.get("committee_id") == ["C1"]:
+            return {"results": [{"committee_id": "C1", "name": pac_name, "organization_type": "C", "committee_type": "Q"}]}
+        if path == "/schedules/schedule_b/by_recipient_id/":
+            return {"results": [{"recipient_id": rid, "total": amt} for rid, amt in recipients]}
+        if path == "/committees/":
+            return {"results": [{"committee_id": rid, "party": parties.get(rid)} for rid in params["committee_id"]]}
+        raise AssertionError(path)
+    monkeypatch.setattr(R, "_fec_get", fake_get)
+    monkeypatch.setattr(R.http, "get_json", lambda *a, **k: {"results": [{"id": "C1", "name": pac_name}]})
+
+
+def test_fec_mostly_one_party(monkeypatch):
+    _fake_fec(monkeypatch, [("A", 70000), ("B", 20000), ("C", 10000)], {"A": "REP", "B": "DEM"})
+    f, n = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right", "pol.donations_left"})
+    got = {x.fact_id: x.answer for x in f}
+    assert got == {"pol.donations_right": "yes", "pol.donations_left": "no"}
+    assert "78%" in f[0].quote and "22%" in f[0].quote           # 70k/90k and 20k/90k; unassigned 10k excluded
+
+
+def test_fec_even_split_is_no_for_both(monkeypatch):
+    _fake_fec(monkeypatch, [("A", 50000), ("B", 50000)], {"A": "REP", "B": "DEM"})
+    f, _ = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right", "pol.donations_left"})
+    assert {x.fact_id: x.answer for x in f} == {"pol.donations_right": "no", "pol.donations_left": "no"}
+
+
+def test_fec_too_little_identifiable_says_nothing(monkeypatch):
+    _fake_fec(monkeypatch, [("A", 3000), ("C", 90000)], {"A": "REP"})
+    f, n = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right"})
+    assert f == [] and n and "too little" in n[0]
+
+
+def test_fec_rate_limit_is_reported_not_crashed(monkeypatch):
+    def boom(*a, **k):
+        raise R.FECLimit()
+    monkeypatch.setattr(R, "_fec_get", boom)
+    f, n = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right"})
+    assert f == [] and "rate limit" in n[0].lower()
+
+
+def test_fec_ignores_committee_with_different_name(monkeypatch):
+    _fake_fec(monkeypatch, [("A", 90000)], {"A": "REP"}, pac_name="SOMEONE ELSE ENTIRELY PAC")
+    f, n = R.fec_donations(Subject("Example", "company"), DEFAULT_CONFIG, {"pol.donations_right"})
+    assert f == [] and n == []

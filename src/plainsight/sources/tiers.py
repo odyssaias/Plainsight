@@ -59,7 +59,7 @@ def allowed(tier: str, mode: str) -> bool:
     return tier in ("primary", "official", "registry", "reference", "news", "user")   # curated
 
 
-HANDLED_BY_CONNECTOR = {"wikipedia.org", "consumerrights.wiki"}     # fetched directly, not via search
+HANDLED_BY_CONNECTOR = {"wikipedia.org", "consumerrights.wiki", "openbeautyfacts.org", "sec.gov", "fec.gov"}     # fetched directly, not via search
 
 
 def category_domains(cat_id: str, cfg: dict) -> list[str]:

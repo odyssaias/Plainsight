@@ -35,6 +35,7 @@ cats = ["privacy", "consumer_rights", "environment", "parental", "security"]
 domain = "sec.gov"
 tier = "registry"
 cats = ["political", "employees", "environment", "human_rights"]
+note = "Company filings, e.g. the disclosed CEO pay ratio. Needs your contact email in Settings (SEC rule)."
 [[site]]
 domain = "opensecrets.org"
 tier = "registry"
@@ -43,6 +44,7 @@ cats = ["political"]
 domain = "fec.gov"
 tier = "registry"
 cats = ["political"]
+note = "Federal campaign-finance filings. Used directly (PAC contributions by party); needs a free API key in Settings."
 [[site]]
 domain = "hrc.org"
 tier = "reference"
@@ -63,6 +65,7 @@ cats = ["employees", "political"]
 domain = "epa.gov"
 tier = "registry"
 cats = ["environment"]
+note = "Includes the ECHO enforcement database, used directly (matches facilities by registered name, not by ownership)."
 [[site]]
 domain = "sbti.org"
 tier = "registry"
@@ -91,6 +94,11 @@ cats = ["human_rights", "animal_rights", "environment", "employees", "political"
 domain = "goodonyou.eco"
 tier = "reference"
 cats = ["human_rights", "animal_rights", "environment", "employees"]
+[[site]]
+domain = "openbeautyfacts.org"
+tier = "reference"
+cats = ["animal_rights"]
+note = "Open database (ODbL). Product labels such as 'Leaping bunny' are entered by volunteers from packaging, so they are not certifier-verified."
 [[site]]
 domain = "leapingbunny.org"
 tier = "registry"

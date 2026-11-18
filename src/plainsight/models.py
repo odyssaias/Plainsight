@@ -21,7 +21,21 @@ class Subject:
     near: str = ""                   # for places: "Salt Lake City, UT"
     parent: str = ""                 # parent company if known
     wikidata_id: str = ""
+    cik: str = ""                   # SEC Central Index Key, from Wikidata (public companies only)
+    parent_cik: str = ""
     notes: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Finding:
+    """An answer a connector computed itself from structured registry data (no AI reading involved)."""
+    fact_id: str
+    answer: str                      # yes | no | partial
+    quote: str                       # plain-language statement of exactly what the data shows
+    url: str
+    title: str
+    tier: str = "registry"
+    note: str = ""                   # method + caveats, shown to the user
 
 
 @dataclass
@@ -43,6 +57,7 @@ class Evidence:
     context: str = ""                # the text around the quote, as the checker saw it
     checked: bool = False            # re-read in context by the verification pass and confirmed
     note: str = ""                   # what the checker said / changed
+    structured: bool = False         # computed directly from registry data in code, not read out of text by an AI
 
 
 @dataclass
