@@ -7,7 +7,7 @@ politics, religion/diet, AI usage, employee treatment, parental/child-friendline
 stances, deal-breakers and free-text instructions, and bring your own AI: a local model (Ollama, LM Studio,
 llama.cpp), any OpenAI-compatible API key, Anthropic, or MCP.
 
-Runs on your own computer (Linux and Windows). No server, no account.
+Runs on your own computer (Linux and Windows, at least for now). no accounts required.
 
 ## Principles
 
@@ -81,13 +81,7 @@ Keys can also be stored in `config.toml` (file permissions are restricted to you
 ## Disclaimer
 
 plainsight is a research aid. Results are produced by an AI model reading third-party public sources and can be
-wrong, outdated or incomplete. They are not statements of fact by the authors, and nothing here is legal,
+wrong, outdated or incomplete, especially if running through a small or local model. They are not statements of fact by the authors, and nothing here is legal,
 financial or medical advice. Verify anything that matters using the linked sources. Names of companies, products
 and sources shown at run time belong to their respective owners and appear only to identify them; no affiliation
 or endorsement is implied. Use of third-party sites is subject to their own terms.
-
-## Honest limits
-
-Small local models make extraction mistakes; stronger models do better. Policies describe promises, not
-behavior. Coverage varies a lot: big brands have rich public records, small ones often have nothing.
-Treat results as a researched starting point, not a verdict.
