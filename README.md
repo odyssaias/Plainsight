@@ -85,3 +85,10 @@ wrong, outdated or incomplete, especially if running through a small or local mo
 financial or medical advice. Verify anything that matters using the linked sources. Names of companies, products
 and sources shown at run time belong to their respective owners and appear only to identify them; no affiliation
 or endorsement is implied. Use of third-party sites is subject to their own terms.
+
+## Making a release (maintainers)
+
+1. Edit `__version__` in `src/plainsight/__init__.py` (e.g. `0.2.0`) and commit.
+2. `git tag v0.2.0 && git push && git push origin v0.2.0`
+3. GitHub Actions tests, builds the Linux and Windows apps, and publishes them on the repo's **Releases** page.
+   The tag must match the version in step 1 or the build stops.

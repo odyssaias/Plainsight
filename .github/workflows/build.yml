@@ -2,7 +2,8 @@ name: build
 on:
   push: {tags: ["v*"]}
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch:          # lets you run it by hand from the Actions tab (builds, but does not publish a release)
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,9 +13,16 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e ".[dev]"
       - run: pytest -q
+      - name: Tag must match the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(python -c "import plainsight; print(plainsight.__version__)")
+          [ "refs/tags/v$V" = "$GITHUB_REF" ] || { echo "Tag $GITHUB_REF does not match version $V in src/plainsight/__init__.py"; exit 1; }
+
   package:
     needs: test
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -24,11 +32,38 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e . pyinstaller
       - run: python packaging/build.py
-      - name: Smoke test (starts the app and loads the page)
+      - name: Smoke test (start the app, load the page, stop it)
         shell: bash
         run: |
           EXE=dist/plainsight; [ -f dist/plainsight.exe ] && EXE=dist/plainsight.exe
-          "$EXE" serve --port 8799 --no-browser & sleep 8
+          "$EXE" serve --port 8799 --no-browser &
+          PID=$!
+          sleep 10
           curl -fsS http://127.0.0.1:8799/api/state | head -c 200
+          kill $PID || true
+      - name: Name the download files
+        shell: bash
+        run: |
+          mkdir out
+          if [ -f dist/plainsight.exe ]; then
+            cp dist/plainsight.exe out/plainsight-windows-x64.exe
+          else
+            tar czf out/plainsight-linux-x64.tar.gz -C dist plainsight
+          fi
       - uses: actions/upload-artifact@v4
-        with: {name: "plainsight-${{ matrix.os }}", path: "dist/*"}
+        with:
+          name: plainsight-${{ matrix.os }}
+          path: out/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: release, merge-multiple: true}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true
