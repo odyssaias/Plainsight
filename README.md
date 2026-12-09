@@ -24,11 +24,11 @@ Runs on your own computer (Linux and Windows, at least for now). no accounts req
 
 ## Status
 
-Early. Working: 11 categories / 90 fact questions, values profile with reversible presets, pluggable AI
+- Early. Working: 11 categories / 90 fact questions, values profile with reversible presets, pluggable AI
 (Ollama / OpenAI-compatible / Anthropic), source tiers and a switchable curated list, connectors (Wikipedia, Wikidata,
 ToS;DR, Consumer Rights Wiki, OpenStreetMap, Open Food Facts, official sites), a second-pass quote checker,
 alternatives suggestions, local web UI (`plainsight serve`), CLI, MCP server.
-Not yet: packaged Windows/Linux builds, checking people/custom categories, more connectors (campaign-finance, SEC filings, EPA enforcement, certifier lists).
+- Not yet: packaged Windows/Linux builds, checking people/custom categories, more connectors (campaign-finance, SEC filings, EPA enforcement, certifier lists).
 
 ## Install
 
