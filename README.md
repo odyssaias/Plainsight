@@ -1,6 +1,6 @@
 # plainsight
 
-tool designed to check a **company, product, service or place, or person** against what *you* care about, and see the sources.
+tool designed to check a **company, product, service or place** against what *you* care about, and see the sources.
 
 You choose your values; custom or within these categories: privacy, security, consumer rights, human rights, animal rights, environment, politics, religion/diet, AI usage, employee treatment, parental/child-friendliness. you can also select deal-breakers or custom instructions. These perameters are then sent through an ai (local, api, or mcp) which scrapes your selected sources and grades the service.
 
