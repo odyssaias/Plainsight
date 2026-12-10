@@ -28,7 +28,7 @@ Runs on your own computer (Linux and Windows, at least for now). no accounts req
 (Ollama / OpenAI-compatible / Anthropic), source tiers and a switchable curated list, connectors (Wikipedia, Wikidata,
 ToS;DR, Consumer Rights Wiki, OpenStreetMap, Open Food Facts, official sites), a second-pass quote checker,
 alternatives suggestions, local web UI (`plainsight serve`), CLI, MCP server.
-- Not yet: packaged Windows/Linux builds, checking people/custom categories, more connectors (campaign-finance, SEC filings, EPA enforcement, certifier lists).
+- Not yet: packaged Windows/Linux builds, checking people/custom categories, self hosting tools like docker integration, more connectors (campaign-finance, SEC filings, EPA enforcement, certifier lists).
 
 ## Install
 
