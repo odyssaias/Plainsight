@@ -108,7 +108,7 @@ domain = "crueltyfree.peta.org"
 tier = "reference"
 cats = ["animal_rights"]
 default_off = true
-note = "Off by default so you can choose whether to rely on it. Turn on to include its cruelty-free list."
+note = "Off by default due to concerns about euthanasia and harrassment; Turn on to include its cruelty-free list."
 [[site]]
 domain = "vegansociety.com"
 tier = "registry"
