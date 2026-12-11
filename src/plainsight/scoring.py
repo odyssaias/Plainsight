@@ -23,7 +23,7 @@ def _outcome(st: int, answer: str) -> tuple[str, float]:
 
 def score_category(cat_id: str, results: dict[str, FactResult], profile: dict, subject: Subject,
                    custom: list[dict] | None = None) -> CategoryReport:
-    cat = catalog.categories()[cat_id]
+    cat = catalog.effective_categories(profile)[cat_id]
     relevant = [f for f in cat.facts if subject.kind in f.applies and stance(profile, f.id) != 0]
     rep = CategoryReport(cat.id, cat.name, care(profile, cat.id), None, 0.0)
     earned = possible = 0.0
@@ -62,7 +62,7 @@ def verdict_for(score: int | None, coverage: float, breakers: list[Concern]) -> 
 def build_report(subject: Subject, per_cat: dict[str, dict[str, FactResult]], profile: dict,
                  source_mode: str, model: str, warnings: list[str] | None = None) -> Report:
     cats = []
-    for cid in catalog.categories():
+    for cid in catalog.effective_categories(profile):
         if care(profile, cid) <= 0 or cid not in per_cat:
             continue
         cats.append(score_category(cid, per_cat[cid], profile, subject))

@@ -9,10 +9,11 @@ import httpx
 import trafilatura
 from bs4 import BeautifulSoup
 
+from .. import __version__
 from ..config import CACHE_DIR
 
-UA = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0 plainsight/0.1"
-API_UA = "plainsight/0.1 (open-source values checker; +https://github.com/)"
+UA = (f"Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0 plainsight/{__version__}")
+API_UA = f"plainsight/{__version__} (open-source values checker; +https://github.com/odyssaias/Plainsight)"
 TTL = 7 * 24 * 3600
 _client: httpx.Client | None = None
 

@@ -40,3 +40,9 @@ id = "env.recyclable"
 q = "Is its packaging or product designed to be recyclable, refillable or repairable?"
 default = 1
 applies = ["product"]
+[[fact]]
+id = "env.certified"
+q = "Does it hold a recognized environmental or ethical certification (for example Energy Star, FSC, Fairtrade, organic, B Corp)?"
+hint = "Counts only certification or listing by a recognized certifier. A self-declared 'eco-friendly' or 'green' claim is not certification."
+default = 1
+applies = ["company", "product", "service"]

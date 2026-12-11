@@ -10,13 +10,13 @@ CONFIRMING = {"primary", "registry", "reference", "user", "news"}
 SELF_REPORT = {"official"}          # company marketing/sustainability pages: a claim, not proof
 # everything else (community, unvetted) can only ever be "reported"
 
-KINDS = ("company", "product", "service", "place")
+KINDS = ("company", "product", "service", "place", "person")
 
 
 @dataclass
 class Subject:
     name: str
-    kind: str = "company"            # company | product | service | place
+    kind: str = "company"            # company | product | service | place | person
     site: str = ""                   # official domain, e.g. example.com
     near: str = ""                   # for places: "Salt Lake City, UT"
     parent: str = ""                 # parent company if known

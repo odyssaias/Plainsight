@@ -4,9 +4,8 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
+.tmp-*/
 config.toml
 *.key
 .env
-dist/
-build/
 *.spec

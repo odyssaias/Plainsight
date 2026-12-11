@@ -76,7 +76,8 @@ def _custom(rep: Report, results: dict[str, FactResult], profile: dict) -> None:
 
 
 def relevant_facts(cat_id: str, subject: Subject, profile: dict) -> list:
-    return [f for f in catalog.categories()[cat_id].facts if subject.kind in f.applies and stance(profile, f.id) != 0]
+    return [f for f in catalog.effective_categories(profile)[cat_id].facts
+            if subject.kind in f.applies and stance(profile, f.id) != 0]
 
 
 def check(subject: Subject, cfg: dict | None = None, profile: dict | None = None, llm: LLM | None = None,
@@ -92,10 +93,11 @@ def check(subject: Subject, cfg: dict | None = None, profile: dict | None = None
             verifier = Verifier(vllm, (int(cfg["verify"].get("concurrency") or 0) or None))
         except LLMError as e:
             vnote = f"Quote double-checking was skipped: {e}"
-    g = Gatherer(subject, cfg, log)
+    g = Gatherer(subject, cfg, log, profile)
     log(f"Identifying {subject.name}...")
     g.prepare()
-    cats = [cid for cid in catalog.categories() if care(profile, cid) > 0 and relevant_facts(cid, subject, profile)]
+    cats_all = catalog.effective_categories(profile)
+    cats = [cid for cid in cats_all if care(profile, cid) > 0 and relevant_facts(cid, subject, profile)]
     if not cats and not profile.get("custom_questions"):
         raise RuntimeError(f"Your profile has nothing to check for a {subject.kind}: every question that applies to "
                            f"a {subject.kind} is set to 'ignore', or its category is set to 0. Adjust the Profile tab.")
@@ -112,12 +114,12 @@ def check(subject: Subject, cfg: dict | None = None, profile: dict | None = None
     warnings: list[str] = list(warnings_pre)
     for i, cid in enumerate(cats):
         if progress:
-            progress(i, len(cats) + 2, catalog.categories()[cid].name)
-        log(f"[{i + 1}/{len(cats)}] {catalog.categories()[cid].name}: gathering sources")
+            progress(i, len(cats) + 2, cats_all[cid].name)
+        log(f"[{i + 1}/{len(cats)}] {cats_all[cid].name}: gathering sources")
         docs = g.docs_for(cid)
         pooled.extend(docs)
-        if not docs and not any(f.fact_id in {x.id for x in catalog.categories()[cid].facts} for f in findings):
-            warnings.append(f"No sources found for {catalog.categories()[cid].name}.")
+        if not docs and not any(f.fact_id in {x.id for x in cats_all[cid].facts} for f in findings):
+            warnings.append(f"No sources found for {cats_all[cid].name}.")
         log(f"    {len(docs)} sources; reading")
         per_cat[cid] = analyze_category(llm, subject, cid, docs, profile, log=log, verifier=verifier)
         mine = [f for f in findings if f.fact_id in per_cat[cid]]

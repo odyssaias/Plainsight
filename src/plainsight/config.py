@@ -57,6 +57,7 @@ DEFAULT_PROFILE = {
     "stances": {},                      # fact id -> -1 avoid | 0 ignore | +1 prefer
     "deal_breakers": [],                # fact ids; a hit caps the verdict
     "custom_questions": [],             # [{q, stance, deal_breaker}] free-form yes/no checks
+    "custom_categories": [],            # [{id, name, blurb, search_terms, link_keywords, facts:[{id,q,applies,default,hint}]}]
     "instructions": "",                 # free text, used when writing the summary
     "presets": [],
     "preset_log": {},                   # what each applied preset changed, so it can be undone

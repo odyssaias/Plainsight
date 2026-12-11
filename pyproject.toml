@@ -1,7 +1,7 @@
 [project]
 name = "plainsight"
 dynamic = ["version"]
-description = "Check a company, product, service or place against what YOU care about - with sources."
+description = "Check a company, product, service, place or person against what YOU care about - with sources."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

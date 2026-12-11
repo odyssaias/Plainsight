@@ -16,7 +16,7 @@
 <main>
   <section id="tab-check">
     <h2>Check something</h2>
-    <p class="sub">A company, product, service or place, measured against <b>your</b> values, with sources.</p>
+    <p class="sub">A company, product, service, place or person, measured against <b>your</b> values, with sources.</p>
     <div id="setup"></div>
     <form id="cf" class="card">
       <label>What are you checking?</label>
@@ -48,6 +48,12 @@
       <div id="customs"></div>
       <div class="row" style="margin-top:8px;align-items:end"><div style="flex:3"><input type="text" id="cq" placeholder="Does it sponsor hunting or trophy-hunting events?"></div>
       <div style="flex:0 0 auto"><button class="btn ghost" id="cadd" type="button">Add question</button></div></div></div>
+    <div class="card"><h3>Your own categories</h3>
+      <p class="hint" style="margin-bottom:8px">Group your own questions into a category (for example "Local sourcing"). They are read, double-checked and scored exactly like the built-in categories. New questions start as "don't care": choose <b>avoid</b> or <b>want</b> for each one below.</p>
+      <div class="row" style="align-items:end"><div style="flex:2"><label for="ccname">Category name</label><input type="text" id="ccname" placeholder="Local sourcing" autocomplete="off"></div></div>
+      <label for="ccq" style="margin-top:10px">Questions, one per line</label>
+      <textarea id="ccq" placeholder="Does it source ingredients locally?&#10;Does it publish its suppliers?"></textarea>
+      <div style="margin-top:8px"><button class="btn ghost small" id="ccadd" type="button">Add category</button> <span class="small muted" id="ccmsg"></span></div></div>
     <h3 style="margin:20px 0 4px">Categories</h3>
     <p class="hint">Slider = how much you care (0 skips the category). Under each: <b>avoid</b> / <b>don't care</b> / <b>want</b>. ⚑ marks a deal-breaker.</p>
     <div id="cats"></div>

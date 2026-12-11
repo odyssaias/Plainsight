@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import time
@@ -21,6 +22,7 @@ from .models import KINDS, Subject
 from .profile import apply_presets, remove_preset
 
 LOCK = threading.Lock()                     # one check at a time: a single local model/GPU
+STARTED = time.time()
 SECRET_KEYS = {("llm", "api_key"), ("sources", "search_api_key"), ("sources", "fec_api_key"), ("verify", "api_key")}
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/app.css": "app.css"}
 MIME = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}
@@ -71,11 +73,18 @@ def _merge_config(cur: dict, new: dict) -> dict:
 
 
 def _clean_profile(p: dict) -> dict:
-    cats, facts = catalog.categories(), catalog.all_facts()
+    """Validate a profile coming from the UI or a hand-edited file.
+
+    Custom categories are normalised first, then care/stances/deal-breakers are checked
+    against the categories and facts that actually exist (built-in + this profile's own).
+    Unknown ids are dropped silently, so re-read the returned profile after a bulk edit.
+    """
     out = json.loads(json.dumps(DEFAULT_PROFILE))
-    out["care"] = {k: max(0, min(5, int(v))) for k, v in (p.get("care") or {}).items() if k in cats}
-    out["stances"] = {k: max(-1, min(1, int(v))) for k, v in (p.get("stances") or {}).items() if k in facts}
-    out["deal_breakers"] = [f for f in dict.fromkeys(p.get("deal_breakers") or []) if f in facts]
+    out["custom_categories"] = catalog.clean_custom_categories(p.get("custom_categories"))
+    eff_cats, eff_facts = catalog.effective_categories(out), catalog.effective_facts(out)
+    out["care"] = {k: max(0, min(5, int(v))) for k, v in (p.get("care") or {}).items() if k in eff_cats}
+    out["stances"] = {k: max(-1, min(1, int(v))) for k, v in (p.get("stances") or {}).items() if k in eff_facts}
+    out["deal_breakers"] = [f for f in dict.fromkeys(p.get("deal_breakers") or []) if f in eff_facts]
     out["custom_questions"] = [
         {"q": str(c["q"]).strip()[:300], "stance": -1 if int(c.get("stance", -1)) < 0 else 1,
          "deal_breaker": bool(c.get("deal_breaker"))}
@@ -87,7 +96,7 @@ def _clean_profile(p: dict) -> dict:
         if name not in out["presets"] or not isinstance(e, dict):
             continue
         clean = {"care": {}, "stances": {}}
-        for sec, valid in (("care", cats), ("stances", facts)):
+        for sec, valid in (("care", eff_cats), ("stances", eff_facts)):
             for key, ch in (e.get(sec) or {}).items():
                 if key in valid and isinstance(ch, dict) and "after" in ch:
                     clean[sec][key] = {k: int(ch[k]) for k in ("before", "after") if k in ch}
@@ -97,16 +106,18 @@ def _clean_profile(p: dict) -> dict:
 
 
 def _state() -> dict:
+    cfg, profile = load_config(), load_profile()
+    cats = catalog.effective_categories(profile)
     return {
         "version": __version__,
-        "config": _mask(load_config()),
-        "profile": load_profile(),
+        "config": _mask(cfg),
+        "profile": _clean_profile(profile),
         "default_care": 3,
         "kinds": list(KINDS),
         "providers": list(PROVIDERS),
-        "categories": [{"id": c.id, "name": c.name, "blurb": c.blurb,
+        "categories": [{"id": c.id, "name": c.name, "blurb": c.blurb, "custom": c.custom,
                         "facts": [{"id": f.id, "q": f.q, "applies": f.applies, "default": f.default} for f in c.facts]}
-                       for c in catalog.categories().values()],
+                       for c in cats.values()],
         "presets": catalog.presets(),
         "curated": [{"domain": x["domain"], "tier": x["tier"], "note": x.get("note", ""), "cats": x["cats"]}
                     for x in catalog.curated_sources()["site"]],
@@ -147,6 +158,10 @@ def _ollama_models(cfg: dict) -> list[str]:
 
 def make_handler(port: int):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+    # Reverse proxies (e.g. Tailscale Serve) reach this from a different Host.
+    # Extra hosts are opt-in so the DNS-rebinding guard stays on by default.
+    extra = os.environ.get("PLAINSIGHT_ALLOWED_HOSTS", "")
+    allowed_hosts |= {h.strip() for h in extra.split(",") if h.strip()}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -193,6 +208,9 @@ def make_handler(port: int):
                 return self._send(200, data, MIME[name.rsplit(".", 1)[1]])
             if path == "/api/state":
                 return self._json(_state())
+            if path == "/api/health":
+                return self._json({"ok": True, "version": __version__, "busy": LOCK.locked(),
+                                   "uptime_s": int(time.time() - STARTED)})
             if path == "/api/history":
                 return self._json(_history())
             if path.startswith("/api/history/"):

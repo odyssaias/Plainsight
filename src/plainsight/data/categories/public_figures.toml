@@ -1,0 +1,34 @@
+id = "public_figures"
+name = "People & public figures"
+blurb = "Neutral, sourced facts about a person: office, party, legal record, donations"
+link_keywords = ["politician", "biography", "campaign", "election", "donor"]
+search_terms = "biography political donations party office legal record"
+[[fact]]
+id = "pf.public_office"
+q = "Does this person hold, or have they held, a public office (elected or appointed)?"
+hint = "Counts a current or former elected or appointed office (legislator, mayor, minister, judge, agency head). A party role alone is not public office."
+default = 0
+applies = ["person"]
+[[fact]]
+id = "pf.party_affiliation"
+q = "Is this person formally affiliated with a political party?"
+default = 0
+applies = ["person"]
+[[fact]]
+id = "pf.convicted"
+q = "Has this person been convicted of a crime?"
+hint = "Counts a criminal conviction (including a plea). An investigation, charge or civil lawsuit is not a conviction."
+default = 0
+applies = ["person"]
+[[fact]]
+id = "pf.donations_right"
+q = "Do this person's documented political donations go mostly to Republican or conservative candidates and committees?"
+hint = "Count only itemized federal contributions reported under this person's name, with the majority going one way."
+default = 0
+applies = ["person"]
+[[fact]]
+id = "pf.donations_left"
+q = "Do this person's documented political donations go mostly to Democratic or progressive candidates and committees?"
+hint = "Count only itemized federal contributions reported under this person's name, with the majority going one way."
+default = 0
+applies = ["person"]

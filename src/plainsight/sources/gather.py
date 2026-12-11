@@ -14,8 +14,9 @@ CRW_CATS = {"consumer_rights", "privacy", "security", "ai_usage"}
 class Gatherer:
     """One per subject: caches the homepage + legal docs + Wikipedia so categories share them."""
 
-    def __init__(self, subject: Subject, cfg: dict, log=print):
+    def __init__(self, subject: Subject, cfg: dict, log=print, profile: dict | None = None):
         self.s, self.cfg, self.log = subject, cfg, log
+        self.profile = profile or {}
         self.mode = cfg["sources"]["mode"]
         self._wiki = self._legal = self._home = None
         self._shared_done = False
@@ -32,7 +33,7 @@ class Gatherer:
         wiki = connectors.wikipedia(s) if self.curated_on() and self.on("wikipedia.org") else None
         self._wiki = wiki
         connectors.wikidata_facts(s)
-        if s.kind in ("company", "product", "service") and s.site:
+        if s.kind in ("company", "product", "service", "person") and s.site:
             self._home = official.home(s)
             self._legal = official.legal_docs(s, self._home)
             self.log(f"Official site: {s.site}" + (f"  (parent: {s.parent})" if s.parent else ""))
@@ -77,7 +78,7 @@ class Gatherer:
             add(d)
 
         # 3) searched sources
-        cat = catalog.categories()[cat_id]
+        cat = catalog.effective_categories(self.profile)[cat_id]
         base_q = f'{s.name} {cat.search_terms}'
         if s.kind == "place" and s.near:
             base_q = f"{s.name} {s.near} {cat.search_terms}"

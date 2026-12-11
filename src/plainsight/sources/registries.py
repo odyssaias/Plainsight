@@ -14,9 +14,10 @@ from collections import defaultdict
 
 import httpx
 
+from .. import __version__
 from ..config import resolve_key
 from ..models import Finding, Subject
-from . import http
+from . import certifiers, connectors, http
 
 # ------------------------------------------------------------------ shared helpers
 
@@ -46,10 +47,52 @@ def _money(s) -> float:
         return 0.0
 
 
+# ------------------------------------------------------------------ Wikidata: person facts
+
+PERSON_FACTS = {"pf.public_office", "pf.party_affiliation", "pf.convicted"}
+
+
+def wikidata_person(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[Finding], list[str]]:
+    """Office, party and convictions from Wikidata claims (positive claims only)."""
+    want = PERSON_FACTS & active
+    if not want or subject.kind != "person":
+        return [], []
+    qid = subject.wikidata_id or connectors.wikidata_search(subject.name)
+    if not qid:
+        return [], []
+    ent = connectors.wikidata_entities([qid]).get(qid) or {}
+    positions = connectors.claim_ids(ent, "P39")
+    parties = connectors.claim_ids(ent, "P102")
+    convictions = connectors.claim_ids(ent, "P1399")
+    url = f"https://www.wikidata.org/wiki/{qid}"
+    note = ("From Wikidata, a volunteer-edited open database. Only positive claims are reported: a missing claim is "
+            "not evidence that the answer is 'no'. Statements may be incomplete or outdated.")
+    out: list[Finding] = []
+    if "pf.public_office" in want and positions:
+        labels = connectors.wikidata_labels(positions)
+        detail = f", including {', '.join(labels[:3])}" if labels else ""
+        out.append(Finding("pf.public_office", "yes",
+                           f"Wikidata lists {len(positions)} public office{'s' if len(positions) != 1 else ''} "
+                           f"for {subject.name}{detail}.", url, f"Wikidata: {subject.name}", "reference", note))
+    if "pf.party_affiliation" in want and parties:
+        labels = connectors.wikidata_labels(parties)
+        out.append(Finding("pf.party_affiliation", "yes",
+                           f"Wikidata lists {subject.name} as a member of {', '.join(labels) or 'a political party'}.",
+                           url, f"Wikidata: {subject.name}", "reference", note))
+    if "pf.convicted" in want and convictions:
+        labels = connectors.wikidata_labels(convictions)
+        what = f" ({', '.join(labels[:3])})" if labels else ""
+        out.append(Finding("pf.convicted", "yes",
+                           f"Wikidata lists a criminal conviction for {subject.name}{what}.",
+                           url, f"Wikidata: {subject.name}", "reference", note))
+    return out, []
+
+
 # ------------------------------------------------------------------ FEC: corporate PAC giving by party
 
 FEC = "https://api.open.fec.gov/v1"
 FEC_FACTS = {"pol.donations_right", "pol.donations_left"}
+PERSON_FEC_FACTS = {"pf.donations_right", "pf.donations_left"}
 MAJOR = {"REP": "Republican", "DEM": "Democratic"}
 THRESHOLD = 0.60            # "mostly" = at least 60% of party-identifiable dollars
 MIN_ATTRIBUTED = 5000       # dollars; below this the picture is too thin to call
@@ -78,6 +121,8 @@ def _cycles() -> list[int]:
 
 
 def fec_donations(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[Finding], list[str]]:
+    if subject.kind == "person":
+        return _fec_person_donations(subject, cfg, active)
     if not (active & FEC_FACTS) or subject.kind == "place":
         return [], []
     s = cfg["sources"]
@@ -149,6 +194,83 @@ def fec_donations(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[F
         out.append(Finding("pol.donations_right", "yes" if r_share >= THRESHOLD else "no", quote, url, title, "registry", note))
     if "pol.donations_left" in active:
         out.append(Finding("pol.donations_left", "yes" if d_share >= THRESHOLD else "no", quote, url, title, "registry", note))
+    return out, []
+
+
+# ------------------------------------------------------------------ FEC: individual giving by a person
+
+
+def _same_person(candidate: str, name: str) -> bool:
+    """Token-set match that tolerates 'MUSK, ELON' and middle initials, but not a different person."""
+    a = [t for t in _tokens(candidate) if len(t) > 1]
+    b = [t for t in _tokens(name) if len(t) > 1]
+    return bool(a) and bool(b) and sorted(a) == sorted(b)
+
+
+def _fec_person_donations(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[Finding], list[str]]:
+    """Itemized individual federal contributions reported under this person's name, split by recipient party."""
+    if not (active & PERSON_FEC_FACTS):
+        return [], []
+    s = cfg["sources"]
+    key = resolve_key(s, "fec_api_key") or "DEMO_KEY"
+    demo = key == "DEMO_KEY"
+    cycles = _cycles()
+    try:
+        total, by_party, unassigned = 0.0, defaultdict(float), 0.0
+        names: set[str] = set()
+        top = None
+        for cyc in cycles:
+            d = _fec_get("/schedules/schedule_a/", {
+                "contributor_name": subject.name, "cycle": cyc, "per_page": 100,
+                "sort": "-contribution_receipt_amount", "is_individual": "true"}, key)
+            for r in d.get("results", []):
+                nm = str(r.get("contributor_name") or "")
+                if not _same_person(nm, subject.name):
+                    continue
+                amt = float(r.get("contribution_receipt_amount") or 0)
+                if amt <= 0:
+                    continue
+                names.add(nm)
+                total += amt
+                c = r.get("committee") or {}
+                party = c.get("party")
+                if party in MAJOR:
+                    by_party[party] += amt
+                else:
+                    unassigned += amt
+                if top is None or amt > top[0]:
+                    top = (amt, str(r.get("committee_id") or ""), str(c.get("name") or ""))
+    except FECLimit:
+        return [], ["Political donations were skipped: the FEC rate limit was reached. Add a free API key in Settings "
+                    "(api.data.gov/signup) for reliable lookups."]
+    except (httpx.HTTPError, KeyError, ValueError, TypeError):
+        return [], ["Political donations could not be looked up (the FEC service did not respond)."]
+    attributed = sum(by_party.values())
+    if total <= 0:
+        return [], []
+    if attributed < MIN_ATTRIBUTED or attributed / total < MIN_COVERAGE:
+        return [], [f"Political donations: the FEC lists itemized contributions under the name '{subject.name}', but too "
+                    f"little of that money went to committees with an identifiable party to say anything fair "
+                    f"(${attributed:,.0f} of ${total:,.0f})."]
+    rep, dem = by_party["REP"], by_party["DEM"]
+    r_share, d_share = rep / attributed, dem / attributed
+    variant = f" (reported as {'; '.join(sorted(names))})" if names and subject.name.lower() not in {n.lower() for n in names} else ""
+    quote = (f"FEC filings for {subject.name}{variant} ({cycles[1]}-{cycles[0]} election cycles): of ${attributed:,.0f} in "
+             f"itemized individual contributions to committees with an identifiable party, {r_share:.0%} went to "
+             f"Republican-affiliated and {d_share:.0%} to Democratic-affiliated committees.")
+    note = ("Computed from FEC data: itemized individual federal contributions (generally $200+) reported under this exact "
+            "name, not company or PAC money. If several people share the name, their giving is combined; party comes from "
+            f"the recipient committee's registration; ${unassigned:,.0f} of ${total:,.0f} went to recipients without a major-party "
+            f"tag and is excluded. 'Mostly' means at least {THRESHOLD:.0%}.")
+    if demo:
+        note += " Used the shared demo key; add your own free key in Settings for reliability."
+    url = f"https://www.fec.gov/data/committee/{top[1]}/" if top and top[1] else "https://www.fec.gov/data/"
+    title = f"FEC: itemized contributions reported under {subject.name}"
+    out = []
+    if "pf.donations_right" in active:
+        out.append(Finding("pf.donations_right", "yes" if r_share >= THRESHOLD else "no", quote, url, title, "registry", note))
+    if "pf.donations_left" in active:
+        out.append(Finding("pf.donations_left", "yes" if d_share >= THRESHOLD else "no", quote, url, title, "registry", note))
     return out, []
 
 
@@ -246,7 +368,8 @@ def obf_labels(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[Find
 
 # ------------------------------------------------------------------ SEC: disclosed CEO pay ratio
 
-SEC_UA = "plainsight/0.1 ({email})"
+SEC_UA = "plainsight/{v} ({email})"
+SEC_UA_NO_EMAIL = "plainsight/{v} (open-source values checker)"
 _SENT = re.compile(r"[^.!?]*\bratio\b[^.!?]*\b(?:median|CEO|chief executive|employee)[^.!?]*[.!?]", re.I)
 _RATIO = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(?:to|:)\s*1(?![\d]|[.,]\d)", re.I)
 
@@ -276,7 +399,7 @@ def sec_pay_ratio(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[F
     email = (cfg["sources"].get("contact_email") or "").strip()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return [], ["CEO pay ratio was skipped: the SEC requires a contact email to download filings. Add yours under Settings."]
-    ua = {"User-Agent": SEC_UA.format(email=email)}
+    ua = {"User-Agent": SEC_UA.format(email=email, v=__version__)}
     try:
         subs = http.get_json(f"https://data.sec.gov/submissions/CIK{cik}.json", headers=ua)
         r = subs["filings"]["recent"]
@@ -305,11 +428,42 @@ def sec_pay_ratio(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[F
         return [], ["The SEC filing could not be read, so the CEO pay ratio was skipped."]
 
 
+def sec_company(subject: Subject, cfg: dict, active: set[str]) -> tuple[list[Finding], list[str]]:
+    """EDGAR company record: is this a registered, publicly reporting company? (Reported as partial.)"""
+    if "pol.public_company" not in active or subject.kind != "company" or not subject.cik:
+        return [], []
+    email = (cfg["sources"].get("contact_email") or "").strip()
+    ua = {"User-Agent": SEC_UA.format(email=email, v=__version__) if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+          else SEC_UA_NO_EMAIL.format(v=__version__)}
+    try:
+        subs = http.get_json(f"https://data.sec.gov/submissions/CIK{subject.cik}.json", headers=ua, timeout=30)
+    except (httpx.HTTPError, KeyError, ValueError):
+        return [], []
+    name = str(subs.get("name") or subject.name)
+    sic = str(subs.get("sicDescription") or "").strip()
+    state = str(subs.get("stateOfIncorporation") or "").strip()
+    fy = str(subs.get("fiscalYearEnd") or "").strip()
+    detail = "; ".join(x for x in (f"SIC {sic}" if sic else "", f"incorporated in {state}" if state else "",
+                                   f"fiscal year ends {fy}" if fy else "") if x)
+    quote = (f"SEC EDGAR lists {name} as a registered filer (CIK {subject.cik}"
+             + (f"; {detail}" if detail else "") + ").")
+    note = ("From SEC EDGAR's company record. Registration means the entity files with the SEC; it is not proof that its "
+            "shares trade publicly (pre-IPO registrants, foreign private issuers and some subsidiaries also file), so this "
+            "is counted as partial evidence only.")
+    return [Finding("pol.public_company", "partial", quote,
+                    f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={subject.cik}&type=&dateb=&owner=include&count=40",
+                    f"SEC EDGAR: {name}", "registry", note)], []
+
+
 CONNECTORS = [
     ("fec.gov", fec_donations),
     ("epa.gov", epa_enforcement),
     ("openbeautyfacts.org", obf_labels),
     ("sec.gov", sec_pay_ratio),
+    ("sec.gov", sec_company),
+    ("wikidata.org", wikidata_person),
+    ("openfoodfacts.org", certifiers.label_findings),
+    ("energystar.gov", certifiers.energy_star),
 ]
 
 

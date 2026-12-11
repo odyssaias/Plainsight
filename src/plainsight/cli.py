@@ -50,7 +50,8 @@ def main(argv=None):
     cf.add_argument("value", nargs="?")
 
     pr = sub.add_parser("profile", help="what you care about")
-    pr.add_argument("action", choices=["show", "presets", "add-preset", "remove-preset", "care", "stance", "breaker", "ask", "instructions", "reset"])
+    pr.add_argument("action", choices=["show", "presets", "add-preset", "remove-preset", "care", "stance", "breaker", "ask",
+                                       "add-category", "remove-category", "instructions", "reset"])
     pr.add_argument("args", nargs="*")
 
     a = ap.parse_args(argv)
@@ -69,6 +70,7 @@ def main(argv=None):
     elif a.cmd == "profile":
         p = load_profile()
         x = a.args
+        cats, facts = catalog.effective_categories(p), catalog.effective_facts(p)
         if a.action == "presets":
             for n, d in catalog.presets().items():
                 print(f"  {n:<22} {d['description']}")
@@ -80,22 +82,41 @@ def main(argv=None):
             for n in x:
                 remove_preset(p, n)
         elif a.action == "care":       # profile care privacy 5
-            if x[0] not in catalog.categories():
-                raise SystemExit("categories: " + ", ".join(catalog.categories()))
+            if x[0] not in cats:
+                raise SystemExit("categories: " + ", ".join(cats))
             p["care"][x[0]] = max(0, min(5, int(x[1])))
         elif a.action == "stance":     # profile stance priv.sells_data -1
-            if x[0] not in catalog.all_facts():
+            if x[0] not in facts:
                 raise SystemExit(f"unknown fact {x[0]}")
             p["stances"][x[0]] = int(x[1])
         elif a.action == "breaker":
+            if x[0] not in facts:
+                raise SystemExit(f"unknown fact {x[0]}")
             if x[0] not in p["deal_breakers"]:
                 p["deal_breakers"].append(x[0])
         elif a.action == "ask":        # profile ask "Does it ...?" -1 [breaker]
             p["custom_questions"].append({"q": x[0], "stance": int(x[1]) if len(x) > 1 else -1, "deal_breaker": "breaker" in x[2:]})
+        elif a.action == "add-category":    # profile add-category "Local sourcing" "Does it buy locally?" "..."
+            if len(x) < 2:
+                raise SystemExit('usage: profile add-category "Category name" "Question?" ["Question?" ...]')
+            raw = list(p.get("custom_categories") or [])
+            before = {c["id"] for c in catalog.clean_custom_categories(raw)}
+            raw.append({"name": x[0], "blurb": f"Your own category: {x[0]}", "facts": [{"q": q} for q in x[1:]]})
+            p["custom_categories"] = catalog.clean_custom_categories(raw)
+            new = [c["id"] for c in p["custom_categories"] if c["id"] not in before]
+            if not new:
+                raise SystemExit("could not add that category: the name clashes with an existing one, or it has no questions")
+            print(f"added category: {new[0]}")
+        elif a.action == "remove-category":
+            current = catalog.clean_custom_categories(p.get("custom_categories"))
+            p["custom_categories"] = [c for c in current if c["id"] != x[0]]
+            if len(p["custom_categories"]) == len(current):
+                raise SystemExit(f"no custom category {x[0]!r}")
         elif a.action == "instructions":
             p["instructions"] = " ".join(x)
         elif a.action == "reset":
-            p = {"care": {}, "stances": {}, "deal_breakers": [], "custom_questions": [], "instructions": "", "presets": []}
+            p = {"care": {}, "stances": {}, "deal_breakers": [], "custom_questions": [], "custom_categories": [],
+                 "instructions": "", "presets": []}
         if a.action != "show":
             save_profile(p)
         print(f"# {PROFILE_PATH}")

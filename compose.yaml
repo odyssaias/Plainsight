@@ -1,0 +1,32 @@
+# Self-hosting plainsight on a Linux box.
+#
+#   mkdir -p data/config data/history      # owned by your user (UID 1000)
+#   docker compose up -d --build
+#   docker compose logs -f
+#
+# Host networking keeps the app on 127.0.0.1:8777 (the app refuses to bind anything
+# else), so nothing is exposed by accident. Publish it only through something that
+# terminates TLS and authenticates, e.g.:
+#
+#   tailscale serve --bg --https=8446 http://127.0.0.1:8777
+#
+# and then set PLAINSIGHT_ALLOWED_HOSTS to the hostname that proxy forwards
+# (both host:port and bare host), otherwise the DNS-rebinding guard answers 403.
+services:
+  plainsight:
+    build: .
+    image: plainsight:local
+    container_name: plainsight
+    restart: unless-stopped
+    init: true
+    network_mode: host
+    environment:
+      XDG_CONFIG_HOME: /config
+      XDG_DATA_HOME: /data
+      PLAINSIGHT_ALLOWED_HOSTS: ${PLAINSIGHT_ALLOWED_HOSTS:-}
+    volumes:
+      - ./data/config:/config/plainsight
+      - ./data/history:/data/plainsight
+    # No `ports:` on purpose: with network_mode: host the app is already on
+    # 127.0.0.1:8777 of the host. A bridge network would need a non-loopback bind,
+    # which plainsight deliberately does not support.

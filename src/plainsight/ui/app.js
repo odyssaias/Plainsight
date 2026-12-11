@@ -3,8 +3,8 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S = null;                 // server state
 let kind = 'company';
-const KIND_LABEL = {company:'Company', product:'Product', service:'Service / app', place:'Place'};
-const KIND_HINT = {company:'e.g. the name of a brand or business', product:'e.g. a specific product or model', service:'e.g. an app, website or subscription', place:'e.g. a restaurant, shop or venue'};
+const KIND_LABEL = {company:'Company', product:'Product', service:'Service / app', place:'Place', person:'Person'};
+const KIND_HINT = {company:'e.g. the name of a brand or business', product:'e.g. a specific product or model', service:'e.g. an app, website or subscription', place:'e.g. a restaurant, shop or venue', person:'e.g. a politician, executive or public figure'};
 const MODE_HINT = {
   curated:'Reads only vetted sources: regulators, certifiers, rating projects, established newsrooms, and the subject\'s own pages.',
   custom:'Reads only the sites you list in Settings (plus the subject\'s own pages).',
@@ -73,7 +73,7 @@ function renderKinds() {
 }
 function kindChanged() {
   $('#name').placeholder = KIND_HINT[kind]; $('#nearw').hidden = kind !== 'place'; $('#sitew').hidden = kind === 'place';
-  $('#namel').textContent = {company:'Company name', product:'Product name', service:'Service name', place:'Place name'}[kind];
+  $('#namel').textContent = {company:'Company name', product:'Product name', service:'Service name', place:'Place name', person:'Person name'}[kind];
 }
 $('#mode').onchange = () => $('#modehint').textContent = MODE_HINT[$('#mode').value];
 
@@ -181,9 +181,9 @@ function renderCats() {
   $('#cats').innerHTML = S.categories.map(c => {
     const care = careOf(c.id), nOn = c.facts.filter(f => stanceOf(f) !== 0).length;
     return `<div class="card cc ${care === 0 ? 'c0' : ''} ${openCats.has(c.id) ? 'open' : ''}" data-c="${c.id}" style="border-left-color:${care ? 'var(--acc)' : 'var(--line)'}">
-      <div class="cc-head"><div class="t"><h3>${esc(c.name)}</h3><div class="muted small">${esc(c.blurb)} · ${nOn}/${c.facts.length} questions active</div></div>
+      <div class="cc-head"><div class="t"><h3>${esc(c.name)} ${c.custom ? '<span class="tier">your category</span>' : ''}</h3><div class="muted small">${esc(c.blurb)} · ${nOn}/${c.facts.length} questions active</div></div>
       <input type="range" min="0" max="5" value="${care}" class="care" data-c="${c.id}"><output>${care}</output></div>
-      <div class="cc-body">${c.facts.map(f => {
+      <div class="cc-body">${c.custom ? `<div style="margin:2px 0 10px"><button class="btn danger small" data-delcat="${esc(c.id)}">Remove this category</button></div>` : ''}${c.facts.map(f => {
         const st = stanceOf(f), db = S.profile.deal_breakers.includes(f.id);
         return `<div class="pf"><div class="q">${esc(f.q)} <small>(${f.applies.map(a => KIND_LABEL[a]?.split(' ')[0] || a).join(', ')})</small></div>
           <span class="db ${db ? 'on' : ''}" data-d="${f.id}" title="Deal-breaker: if this conflicts, the verdict becomes Deal-breaker">⚑</span>
@@ -194,6 +194,13 @@ function renderCats() {
   $$('input.care').forEach(r => { r.oninput = () => { r.nextElementSibling.textContent = r.value; }; r.onchange = () => { S.profile.care[r.dataset.c] = +r.value; saveProfile(); r.closest('.cc').classList.toggle('c0', +r.value === 0); }; });
   $$('.seg button').forEach(b => b.onclick = () => { const id = b.parentNode.dataset.f; S.profile.stances[id] = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); saveProfile(); });
   $$('.db').forEach(d => d.onclick = () => { const id = d.dataset.d, a = S.profile.deal_breakers; const i = a.indexOf(id); i >= 0 ? a.splice(i, 1) : a.push(id); d.classList.toggle('on'); saveProfile(); });
+  $$('#cats [data-delcat]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!confirm('Remove this category? Its questions and any settings for them are deleted.')) return;
+    S.profile.custom_categories = (S.profile.custom_categories || []).filter(c => c.id !== b.dataset.delcat);
+    try { S.profile = await api('/api/profile', S.profile); S = await api('/api/state'); renderCats(); renderPresets(); renderCustoms(); toast('Category removed'); }
+    catch (err) { toast('Could not remove: ' + err.message); }
+  });
 }
 function renderCustoms() {
   $('#customs').innerHTML = S.profile.custom_questions.map((c, i) => `<div class="pf"><div class="q">${esc(c.q)}</div>
@@ -205,6 +212,22 @@ function renderCustoms() {
   $$('#customs .seg button').forEach(b => b.onclick = () => { S.profile.custom_questions[+b.dataset.i].stance = +b.dataset.v; renderCustoms(); saveProfile(); });
 }
 $('#cadd').onclick = () => { const q = $('#cq').value.trim(); if (!q) return; S.profile.custom_questions.push({q, stance:-1, deal_breaker:false}); $('#cq').value = ''; renderCustoms(); saveProfile(); };
+$('#ccadd').onclick = async () => {
+  const name = $('#ccname').value.trim();
+  const qs = $('#ccq').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!name || !qs.length) return toast('Give the category a name and at least one question.');
+  const before = (S.profile.custom_categories || []).length;
+  S.profile.custom_categories = [...(S.profile.custom_categories || []), {name, facts: qs.map(q => ({q}))}];
+  try {
+    S.profile = await api('/api/profile', S.profile);
+    S = await api('/api/state');
+    const added = (S.profile.custom_categories || []).length > before;
+    $('#ccmsg').textContent = added ? 'Added. Toggle each question below (they start as "don\'t care").'
+                                     : 'That name is already used by a category, so nothing was added.';
+    if (added) { $('#ccname').value = ''; $('#ccq').value = ''; }
+    renderCats(); renderPresets(); renderCustoms();
+  } catch (e) { toast('Could not add: ' + e.message); }
+};
 $('#instr').oninput = saveProfile;
 $('#presetreset').onclick = async () => { if (!confirm('Reset all your values, presets and custom questions?')) return; clearTimeout(saveTimer); S.profile = await api('/api/profile/reset', {}); $('#instr').value = ''; renderPresets(); renderCats(); renderCustoms(); toast('Reset'); };
 

@@ -15,7 +15,7 @@ def stance(profile: dict, fact_id: str) -> int:
     s = profile.get("stances", {})
     if fact_id in s:
         return int(s[fact_id])
-    f = catalog.all_facts().get(fact_id)
+    f = catalog.effective_facts(profile).get(fact_id)
     return f.default if f else 0
 
 

@@ -9,6 +9,51 @@ from ..models import Doc, Subject
 from . import http
 
 WP = "https://en.wikipedia.org/w/api.php"
+WIKIDATA = "https://www.wikidata.org/w/api.php"
+
+
+# ------------------------------------------------------------------ Wikidata helpers
+
+
+def wikidata_search(name: str) -> str:
+    """Best exact-label Wikidata item id for a name ('' if there is no exact match)."""
+    try:
+        d = http.get_json(WIKIDATA, {"action": "wbsearchentities", "search": name, "language": "en",
+                                     "format": "json", "limit": 5, "type": "item"})
+    except (httpx.HTTPError, ValueError):
+        return ""
+    want = re.sub(r"[^a-z0-9]", "", name.lower())
+    for hit in d.get("search", []):
+        if re.sub(r"[^a-z0-9]", "", str(hit.get("label") or "").lower()) == want:
+            return str(hit["id"])
+    return ""
+
+
+def wikidata_entities(ids: list[str]) -> dict:
+    try:
+        return http.get_json(WIKIDATA, {"action": "wbgetentities", "ids": "|".join(ids), "props": "labels|claims",
+                                        "languages": "en", "format": "json"}).get("entities", {})
+    except (httpx.HTTPError, ValueError):
+        return {}
+
+
+def wikidata_labels(ids: list[str]) -> list[str]:
+    ents = wikidata_entities(list(dict.fromkeys(ids))[:20])
+    out = []
+    for i in ids:
+        lab = (ents.get(i) or {}).get("labels", {}).get("en", {}).get("value")
+        if lab and lab not in out:
+            out.append(lab)
+    return out
+
+
+def claim_ids(entity: dict, prop: str) -> list[str]:
+    out = []
+    for c in entity.get("claims", {}).get(prop, []) or []:
+        v = c.get("mainsnak", {}).get("datavalue", {}).get("value")
+        if isinstance(v, dict) and v.get("id"):
+            out.append(str(v["id"]))
+    return out
 
 
 def wikipedia(subject: Subject, max_chars: int = 25000) -> Doc | None:
@@ -39,6 +84,8 @@ def wikipedia(subject: Subject, max_chars: int = 25000) -> Doc | None:
 
 def wikidata_facts(subject: Subject) -> str:
     """Ownership/website/country from Wikidata -> short plain-text note (used to fill subject.parent/site)."""
+    if not subject.wikidata_id:
+        subject.wikidata_id = wikidata_search(subject.name)   # exact label match only
     if not subject.wikidata_id:
         return ""
     try:

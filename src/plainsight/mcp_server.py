@@ -13,8 +13,8 @@ mcp = MCPServer("plainsight")
 
 @mcp.tool()
 def check_subject(name: str, kind: str = "company", site: str = "", near: str = "", source_mode: str = "") -> str:
-    """Check a company, product, service or place against the user's saved values profile, with cited sources.
-    kind: company | product | service | place. site: official domain if known. near: city for places.
+    """Check a company, product, service, place or person against the user's saved values profile, with cited sources.
+    kind: company | product | service | place | person. site: official domain if known. near: city for places.
     source_mode: curated (default, vetted sources) | custom (user's own list) | open (whole web; forum posts stay unverified)."""
     cfg = load_config()
     if source_mode:
@@ -25,9 +25,10 @@ def check_subject(name: str, kind: str = "company", site: str = "", near: str = 
 
 @mcp.tool()
 def list_categories() -> str:
-    """List the categories and neutral fact questions plainsight can check."""
+    """List the categories and neutral fact questions plainsight can check, including the user's own categories."""
+    cats = catalog.effective_categories(load_profile())
     return "\n".join(f"{c.id}: {c.name} - {c.blurb}\n" + "\n".join(f"    {f.id}: {f.q}" for f in c.facts)
-                     for c in catalog.categories().values())
+                     for c in cats.values())
 
 
 @mcp.tool()

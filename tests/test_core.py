@@ -17,9 +17,9 @@ def ev(ans, tier, url="https://x.test/a"):
 # ---- catalog ----
 def test_catalog_loads_and_ids_unique():
     cats = catalog.categories()
-    assert len(cats) == 11
+    assert len(cats) == 12
     ids = [f.id for c in cats.values() for f in c.facts]
-    assert len(ids) == len(set(ids)) >= 80
+    assert len(ids) == len(set(ids)) >= 90
     assert all(f.applies for c in cats.values() for f in c.facts)
 
 

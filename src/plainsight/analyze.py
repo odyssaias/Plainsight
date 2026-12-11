@@ -129,7 +129,7 @@ def _status(evs: list[Evidence]) -> tuple[str, str]:
 
 def analyze_category(llm: LLM, subject: Subject, cat_id: str, docs: list[Doc], profile: dict,
                      extra: list[dict] | None = None, log=print, verifier: Verifier | None = None) -> dict[str, FactResult]:
-    cat = catalog.categories()[cat_id]
+    cat = catalog.effective_categories(profile)[cat_id]
     facts = [{"id": f.id, "q": f.q, "hint": f.hint} for f in cat.facts if subject.kind in f.applies and stance(profile, f.id) != 0]
     facts += extra or []
     results = {f["id"]: FactResult(f["id"], f["q"]) for f in facts}
