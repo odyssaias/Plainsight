@@ -3,12 +3,9 @@
 Check a **company, product, service, place or person** against what *you* care about, and see the sources.
 
 You choose the values, either from the built-in categories (privacy, security, consumer rights, human rights, animal
-rights, environment, politics, religion/diet, AI usage, employee treatment, parental/child-friendliness, people &
-public figures) or from **categories and questions of your own**. You can mark deal-breakers and add free-text
-instructions. A local or remote AI reads the sources you allow, a second pass double-checks every quote, and the fit
-score is plain arithmetic over the evidence that survived, not the model's opinion.
+rights, environment, politics, religion/diet, AI usage, employee treatment, parental/child-friendliness,) or from **categories and questions of your own**. You can mark deal-breakers and add free-text instructions. A local or remote AI reads the sources you allow, a second pass double-checks every quote, and the fit score is plain arithmetic over the evidence that survived, not the model's opinion.
 
-Runs on your own computer (Linux, Windows, or a server you control). No accounts, no telemetry.
+Runs on your own computer (Linux, Windows, or your own server). No accounts, no telemetry; does not even connect to the internet besides sources and ai provider.
 
 ## Principles
 
@@ -26,21 +23,23 @@ Runs on your own computer (Linux, Windows, or a server you control). No accounts
 4. **Unknowns do not affect the score.** If there is no evidence, the answer stays unknown and lowers coverage, not the
    fit score.
 5. **Scoring is arithmetic**, not model opinion: see `src/plainsight/scoring.py`.
+6. **local**, Besides scraping sources and connecting to your ai of choice, nothing leaves your computer.
 
 ## Status
 
 Version 0.2.0. Working:
 
-- 12 categories / 96 neutral fact questions, plus **your own categories** with your own questions.
-- **People**: politicians, executives and other public figures (Wikipedia/Wikidata plus FEC campaign-finance records).
+- 12 categories / 96 neutral fact questions, plus your own categories* with your own questions.
+- People*: politicians, executives and other public figures (Wikipedia/Wikidata plus FEC campaign-finance records).
 - Values profile with reversible presets, deal-breakers and free-text instructions.
 - Pluggable AI: Ollama, any OpenAI-compatible endpoint (OpenRouter, Groq, LM Studio, vLLM...), Anthropic, or MCP.
 - A second-pass quote checker that re-reads each quote in context and can flip, downgrade or reject it.
 - Source tiers, a switchable curated list, and alternatives suggestions.
 - Local web UI (`plainsight serve`), CLI, and an MCP server.
-- **Packaged builds**: Linux tarball (binary + `.desktop` file) and Windows `.exe`, built and smoke-tested by CI and
+- Packaged builds*: Linux tarball (binary + `.desktop` file) and Windows `.exe`, built and smoke-tested by CI and
   published on the Releases page.
-- **Self-hosting**: a Dockerfile and `compose.yaml`, with a health endpoint for orchestrators.
+- Self-hosting*: a Dockerfile and `compose.yaml`, with a health endpoint for orchestrators.
+(*) indicates added in 0.2.0
 
 ### Connectors (structured data, no AI reading)
 
@@ -55,7 +54,7 @@ Version 0.2.0. Working:
 | ToS;DR, Consumer Rights Wiki, OpenStreetMap | Terms/privacy points, consumer incidents, place tags | Read as documents; the usual quote check applies |
 | The subject's own site | Privacy policy, terms, topic pages (sustainability, careers, menu...) | Labelled "company says", never treated as independent proof |
 
-### Known limits
+### Limits
 
 - Sources and search are English-first. A subject documented mainly in another language will have thin coverage.
 - Some certifier directories (for example B Lab's B Corp directory) serve bot challenges to scripts, so they are not
