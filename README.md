@@ -39,6 +39,7 @@ Version 0.2.0. Working:
 - Packaged builds*: Linux tarball (binary + `.desktop` file) and Windows `.exe`, built and smoke-tested by CI and
   published on the Releases page.
 - Self-hosting*: a Dockerfile and `compose.yaml`, with a health endpoint for orchestrators.
+
 - (*) indicates added in 0.2.0
 
 ### Connectors (structured data, no AI reading)
