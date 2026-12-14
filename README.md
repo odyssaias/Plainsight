@@ -26,7 +26,7 @@ Runs on your own computer (Linux, Windows, or your own server). No accounts, no 
 6. **local**, Besides scraping sources and connecting to your ai of choice, nothing leaves your computer.
 
 ## Example
-To show how Plainsight works in practice, I ran `v0.2.0` against two laptop makers—**Framework** and **Dell**—using the exact same values profile and `open` search mode (run with `[insert model name, e.g., qwen3:8b via Ollama]`).
+To show how Plainsight works in practice, I ran `v0.2.0` against two laptop makers—**Framework** and **Dell**—using the exact same values profile and `open` search mode (run with ollama qwen3:8b-q4_K_m).
 
 ### Framework (`69/100`)
 
