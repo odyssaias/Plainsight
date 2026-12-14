@@ -25,6 +25,25 @@ Runs on your own computer (Linux, Windows, or your own server). No accounts, no 
 5. **Scoring is arithmetic**, not model opinion: see `src/plainsight/scoring.py`.
 6. **local**, Besides scraping sources and connecting to your ai of choice, nothing leaves your computer.
 
+## Example
+To show how Plainsight works in practice, I ran `v0.2.0` against two laptop makers—**Framework** and **Dell**—using the exact same values profile and `open` search mode (run with `[insert model name, e.g., qwen3:8b via Ollama]`).
+
+### Framework (`69/100`)
+
+Because Framework is a much smaller company, Plainsight found fewer public records overall and left several questions as `unknown` rather than guessing. It scored well on the evidence that was found, until one of my deal-breakers triggered: *"Has it suffered a publicly reported data breach in the last 5 years?"* (due to Framework's reported third-party data breaches), which brought its score down to **69/100**.
+
+<img width="300" alt="Framework Plainsight results part 1" src="https://github.com/user-attachments/assets/104e434c-792a-4f65-93f1-19c8d705e7e9" />
+<img width="300" alt="Framework Plainsight results part 2" src="https://github.com/user-attachments/assets/f13387a6-b777-4792-b602-cbbdb819d0d7" />
+<img width="300" alt="Framework Plainsight results part 3" src="https://github.com/user-attachments/assets/bf7d41fe-d560-4343-a66b-734c81efd47f" />
+
+### Dell (`45/100`)
+
+Dell has a much larger public footprint across regulatory filings, news, and consumer databases. It scored poorly across most of the categories in my profile, resulting in an overall score of **45/100**.
+
+<img width="300" alt="Dell Plainsight results part 1" src="https://github.com/user-attachments/assets/addfea35-fdb3-4170-a118-90d7bc613ca9" />
+<img width="300" alt="Dell Plainsight results part 2" src="https://github.com/user-attachments/assets/93349ad1-c667-45ed-87d4-50b2c7801bc6" />
+
+> **Disclaimer:** Neither I nor Plainsight are affiliated with Framework or Dell. These scores reflect one specific user values profile run against public sources at a point in time, not an objective ranking or personal endorsement.
 ## Status
 
 Version 0.2.0. Working:
@@ -198,7 +217,7 @@ own terms.
 
 ## AI usage
 
-As I wish to be transparent, I should mention that *this was vibecoded* and made with the assistance of AI (you're on
+As I wish to be transparent, I should mention that *this was vibecoded* and made with the assistance of AI, although i designed all of it. (you're on
 GitHub, what did you expect? the future is now, old man). Use at your own discretion, although I very much doubt this
 could do much damage to your computer even if the AI *did* make a mistake. I have been getting into coding myself, so
 my goal for future updates is to write them myself (which is scarier than trusting AI's code nowadays). Feedback and
