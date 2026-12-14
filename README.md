@@ -1,11 +1,18 @@
 # plainsight
 
-Check a **company, product, service, place or person** against what *you* care about, and see the sources.
+Check a **company, product, service, place, or person** against what *you* care about, and see the sources.
 
 You choose the values, either from the built-in categories (privacy, security, consumer rights, human rights, animal
-rights, environment, politics, religion/diet, AI usage, employee treatment, parental/child-friendliness,) or from **categories and questions of your own**. You can mark deal-breakers and add free-text instructions. A local or remote AI reads the sources you allow, a second pass double-checks every quote, and the fit score is plain arithmetic over the evidence that survived, not the model's opinion.
+rights, environment, politics, religion/diet, AI usage, employee treatment, parental/child-friendliness), or from **categories and questions of your own**. You can mark deal-breakers and add free-text instructions. A local or remote AI reads the sources you allow, a second pass double-checks every quote, and the fit score is plain arithmetic over the evidence that survived, not the model's opinion.
 
-Runs on your own computer (Linux, Windows, or your own server). No accounts, no telemetry; does not even connect to the internet besides sources and ai provider.
+
+Runs on your own computer (Linux, Windows, or your own server). No accounts, no telemetry; does not even connect to the internet besides sources and AI provider.
+
+Plainsight was created when I was attempting to de-Google my life, and was trying to find a replacement to Google Maps. I had heard of Waze and how highly everyone spoke of it, and found it to be an amazing product, so I continued to use it. About a month later I discovered Waze was bought by Google around 5 years ago, which led me to want to create a privacy policy reader; and I just kept having ideas of what to add to it until it became Plainsight. This project was inspired by the great work done by the following people:
+- Louis Rossmann (tech YouTuber who covers consumer rights)
+- Privacy Policies Explained (YouTuber who reads privacy policies)
+
+Plainsight is designed not to make money or spread my image, but because I genuinely wanted to create something which might help people.
 
 ## Principles
 
@@ -23,10 +30,10 @@ Runs on your own computer (Linux, Windows, or your own server). No accounts, no 
 4. **Unknowns do not affect the score.** If there is no evidence, the answer stays unknown and lowers coverage, not the
    fit score.
 5. **Scoring is arithmetic**, not model opinion: see `src/plainsight/scoring.py`.
-6. **local**, Besides scraping sources and connecting to your ai of choice, nothing leaves your computer.
+6. **Local**: Besides scraping sources and connecting to your ai of choice, nothing leaves your computer.
 
 ## Example
-To show how Plainsight works in practice, I ran `v0.2.0` against two laptop makers—**Framework** and **Dell**—using the exact same values profile and `open` search mode (run with ollama qwen3:8b-q4_K_m).
+To show how Plainsight works in practice, I ran `v0.2.0` against two laptop makers—**Framework** and **Dell**—using the exact same values profile and `open` search mode (run with Ollama qwen3:8b-q4_K_m).
 
 ### Framework (`69/100`)
 
@@ -43,7 +50,7 @@ Dell has a much larger public footprint across regulatory filings, news, and con
 <img width="300" alt="Dell Plainsight results part 1" src="https://github.com/user-attachments/assets/addfea35-fdb3-4170-a118-90d7bc613ca9" />
 <img width="300" alt="Dell Plainsight results part 2" src="https://github.com/user-attachments/assets/93349ad1-c667-45ed-87d4-50b2c7801bc6" />
 
-> **Disclaimer:** Neither I nor Plainsight are affiliated with Framework or Dell. These scores reflect one specific user values profile run against public sources at a point in time, not an objective ranking or personal endorsement.
+> **Disclaimer:** Neither I nor Plainsight is affiliated with Framework or Dell. These scores reflect one specific user values profile run against public sources at a point in time, not an objective ranking or personal endorsement.
 ## Status
 
 Version 0.2.0. Working:
@@ -211,13 +218,13 @@ limits in the note, and never turn "not found" into "no". When tightening the ch
 plainsight is a research aid. Results are produced by an AI model reading third-party public sources and can be wrong,
 outdated or incomplete, especially when running through a small or local model. They are not statements of fact by the
 authors, and nothing stated by the AI is legal, financial or medical advice. Verify anything that matters using the
-linked sources. Names of companies, products and sources shown at run time belong to their respective owners and
+linked sources. Names of companies, products and sources shown at run time, within the code, or in the README.MD within this repository belong to their respective owners and
 appear only to identify them; no affiliation or endorsement is implied. Use of third-party sites is subject to their
 own terms.
 
 ## AI usage
 
-As I wish to be transparent, I should mention that *this was vibecoded* and made with the assistance of AI, although i designed all of it. (you're on
+As I wish to be transparent, I should mention that *this was vibecoded* and made with the assistance of AI, although I designed all of it. (You're on
 GitHub, what did you expect? the future is now, old man). Use at your own discretion, although I very much doubt this
 could do much damage to your computer even if the AI *did* make a mistake. I have been getting into coding myself, so
 my goal for future updates is to write them myself (which is scarier than trusting AI's code nowadays). Feedback and
