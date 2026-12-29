@@ -203,6 +203,27 @@ def test_stdio_exposes_reading_and_writing_tools(server):
         assert len(tools[name].get("description") or "") > 40, f"{name} needs a real description"
 
 
+def test_stdio_tools_describe_output_shape_and_usage(server):
+    """Tool-description quality: a tool with no outputSchema and no "when to use this" sentence leaves an
+    agent guessing what it gets back and when to pick it over a sibling tool."""
+    client, _ = server
+    tools = {t["name"]: t for t in client.request("tools/list")["result"]["tools"]}
+    for name, tool in tools.items():
+        assert tool.get("outputSchema"), f"{name} declares no outputSchema"
+        desc = tool["description"]
+        assert "Use " in desc, f"{name} does not say when to use it"
+        assert len(desc) > 200, f"{name} describes neither its output nor its alternatives"
+
+    read = tools["show_profile"]["annotations"]
+    assert read["readOnlyHint"] is True and read["idempotentHint"] is True
+    assert tools["check_subject"]["annotations"]["openWorldHint"] is True
+    assert tools["remove_category"]["annotations"]["destructiveHint"] is True
+    assert tools["set_care"]["annotations"]["readOnlyHint"] is False
+    # the profile shape is spelled out, and the sibling that shows the catalog is named
+    profile_desc = tools["show_profile"]["description"]
+    assert "Shape:" in profile_desc and "list_categories" in profile_desc
+
+
 def test_stdio_edits_persist_to_the_profile(server):
     client, home = server
     err, body = client.call("set_care", category="privacy", level=5)

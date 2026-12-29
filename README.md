@@ -227,7 +227,7 @@ trusted proxy in front; see [SECURITY.md](SECURITY.md).
 ## Development
 
     uv venv --python 3.12 && uv pip install -e ".[dev]"
-    .venv/bin/python -m pytest -q          # 99 tests, no network
+    .venv/bin/python -m pytest -q          # 100 tests, no network
     python packaging/build.py              # single-file build
     docker compose build                   # container build
 
