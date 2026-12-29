@@ -10,11 +10,11 @@ import webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from . import __version__, catalog
+from . import __version__, catalog, export
 from .config import (HISTORY_DIR, load_config, load_profile, resolve_key, save_config, save_profile,
                      DEFAULT_PROFILE)
 from .llm import PROVIDERS, LLMError, make_llm
@@ -178,13 +178,15 @@ def make_handler(port: int):
                 return False
             return True
 
-        def _send(self, code: int, body: bytes, ctype: str):
+        def _send(self, code: int, body: bytes, ctype: str, headers: dict | None = None):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(body)
 
@@ -219,9 +221,35 @@ def make_handler(port: int):
                 if re.fullmatch(r"[a-z0-9-]+", rid) and f.exists():
                     return self._send(200, f.read_bytes(), "application/json")
                 return self._json({"error": "not found"}, 404)
+            if path == "/api/export":
+                return self._export(parse_qs(urlparse(self.path).query))
             if path == "/api/ollama-models":
                 return self._json(_ollama_models(load_config()))
             self.send_error(404)
+
+        def _export(self, q: dict):
+            """Download a saved report as md/txt/pdf. Reads History only: the id is validated,
+            so no path from the request ever reaches the filesystem."""
+            rid = (q.get("id") or [""])[0]
+            fmt = (q.get("fmt") or ["md"])[0].lower()
+            if fmt in ("markdown", "md"):
+                fmt = "md"
+            elif fmt in ("text", "plain"):
+                fmt = "txt"
+            if fmt not in export.FORMATS:
+                return self._json({"error": f"unknown format {fmt!r}"}, 400)
+            f = HISTORY_DIR / f"{rid}.json"
+            if not re.fullmatch(r"[a-z0-9-]{1,80}", rid or "") or not f.exists():
+                return self._json({"error": "not found"}, 404)
+            try:
+                d = json.loads(f.read_text())
+                rep, ts = d["report"], d.get("saved_at")
+                body = export.render(rep, fmt, ts)
+                name = export.filename(rep, fmt, ts)
+            except (OSError, KeyError, ValueError) as e:
+                return self._json({"error": f"could not read that report: {e}"}, 500)
+            return self._send(200, body, export.MIME[fmt],
+                              {"Content-Disposition": f'attachment; filename="{name}"'})
 
         def do_POST(self):
             if not self._guard():

@@ -132,6 +132,20 @@ requests to the public sources you enable and, if you choose one, your AI provid
 
 Keys can also be stored in `config.toml` (the file is created with permissions restricted to your user).
 
+## Exporting a result
+
+Every result has an export row above it (and each History row has its own download buttons):
+
+- **PDF** — a printable report: score, verdict, every question with its answer, the quotes, and the links.
+- **Text** (`.txt`) — the same content, wrapped for reading in a terminal or pasting into a message.
+- **Markdown** (`.md`) — headings, lists and markdown links, ready for a wiki, issue or blog post.
+
+The files are produced locally by `plainsight/export.py`; the PDF uses the standard Helvetica
+fonts and needs no extra dependency. Nothing is uploaded anywhere — the export is just the report
+already on your screen, written to `~/Downloads` (or wherever your browser puts downloads).
+
+From the API: `GET /api/export?id=<history-id>&fmt=pdf|txt|md` (loopback only, History ids only).
+
 ## Your own questions and categories
 
 - **Questions** (`My values → Your own questions`, or `plainsight profile ask "..."`): free-form yes/no checks. They

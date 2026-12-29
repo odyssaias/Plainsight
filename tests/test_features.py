@@ -221,3 +221,83 @@ def test_health_endpoint_reports_version():
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---- export (.pdf / .txt / .md) ----
+def _export_report() -> dict:
+    """A small but complete report: one scored category, kept and rejected quotes."""
+    from plainsight.models import Evidence
+    from plainsight.pipeline import to_dict
+    profile = dict(DEFAULT_PROFILE, care={"privacy": 5}, stances={"priv.sells_data": -1})
+    good = Evidence("yes", "We sell your data to partners.", "https://x.test/terms", "Acme Terms",
+                    "primary", checked=True, note="Re-read in context.")
+    bad = Evidence("yes", "we may share with vendors", "https://x.test/blog", "Acme blog", "official")
+    fr = FactResult("priv.sells_data", "Does it sell your data?", "confirmed", "yes", [good], [bad])
+    rep = build_report(Subject("Acme & Co", "company", site="acme.com"),
+                       {"privacy": {"priv.sells_data": fr}}, profile, "curated", "test:model", ["A warning."])
+    return to_dict(rep)
+
+
+def test_markdown_export_keeps_quotes_sources_and_removed_quotes():
+    from plainsight import export
+    md = export.markdown(_export_report(), 1767225600.0)
+    assert md.startswith("# Acme & Co")
+    for needle in ("## Privacy", "Does it sell users' personal data?",
+                   "We sell your data to partners.", "https://x.test/terms", "(double-checked)",
+                   "removed by the double-check", "A warning.", "no data left this computer"):
+        assert needle in md, needle
+
+
+def test_text_export_is_wrapped_plain_text():
+    from plainsight import export
+    txt = export.text(_export_report(), 1767225600.0)
+    assert "Fit with your values:" in txt
+    assert "We sell your data to partners." in txt and "https://x.test/terms" in txt
+    assert all(len(line) <= 96 for line in txt.splitlines())
+
+
+def test_pdf_export_is_a_valid_document_with_a_correct_xref():
+    from plainsight import export
+    pdf = export.pdf(_export_report(), 1767225600.0)
+    assert pdf.startswith(b"%PDF-1.4") and pdf.rstrip().endswith(b"%%EOF")
+    assert b"/Type /Catalog" in pdf and b"/Encoding /WinAnsiEncoding" in pdf
+    xref = int(pdf[pdf.rindex(b"startxref"):].split()[1])
+    assert pdf[xref:xref + 4] == b"xref"
+    rows = pdf[xref:].split(b"\n")
+    count = int(rows[1].split()[1])
+    for i, row in enumerate(rows[3:2 + count], start=1):        # each offset must point at its object
+        assert pdf[int(row.split()[0]):].startswith(b"%d 0 obj" % i), i
+
+
+def test_export_filename_is_slugged_and_dated():
+    from plainsight import export
+    assert export.filename(_export_report(), "pdf", 1767225600.0).startswith("plainsight-acme-co-")
+    assert export.filename({"subject": {"name": "../../etc/passwd"}}, "md", 0).startswith("plainsight-etc-passwd-")
+
+
+def test_export_endpoint_serves_all_three_formats(tmp_path, monkeypatch):
+    import json
+
+    from plainsight import web
+    monkeypatch.setattr(web, "HISTORY_DIR", tmp_path)
+    rid = "20260101-000000-acme"
+    (tmp_path / f"{rid}.json").write_text(json.dumps({"id": rid, "saved_at": 1767225600.0,
+                                                      "report": _export_report()}))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+    port = srv.server_address[1]
+    srv.RequestHandlerClass = make_handler(port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{port}/api/export"
+        for fmt, ctype in (("md", "text/markdown"), ("txt", "text/plain"), ("pdf", "application/pdf")):
+            r = httpx.get(f"{base}?id={rid}&fmt={fmt}", timeout=5)
+            assert r.status_code == 200, fmt
+            assert ctype in r.headers["content-type"]
+            assert r.headers["content-disposition"].startswith('attachment; filename="plainsight-acme-co-')
+            assert len(r.content) > 200
+        assert httpx.get(f"{base}?id={rid}&fmt=exe", timeout=5).status_code == 400
+        assert httpx.get(f"{base}?id=../../etc/passwd&fmt=pdf", timeout=5).status_code == 404
+        assert httpx.get(base, timeout=5).status_code == 404
+    finally:
+        srv.shutdown()
+        srv.server_close()

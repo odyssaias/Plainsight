@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S = null;                 // server state
+let lastId = null;            // id of the report on screen, for the export links
 let kind = 'company';
 const KIND_LABEL = {company:'Company', product:'Product', service:'Service / app', place:'Place', person:'Person'};
 const KIND_HINT = {company:'e.g. the name of a brand or business', product:'e.g. a specific product or model', service:'e.g. an app, website or subscription', place:'e.g. a restaurant, shop or venue', person:'e.g. a politician, executive or public figure'};
@@ -100,14 +101,23 @@ function handle(m) {
   if (m.type === 'log') { const l = $('#log'); l.textContent += m.message + '\n'; l.scrollTop = l.scrollHeight; }
   else if (m.type === 'progress') { $('#bar').style.width = (100 * (m.done + .3) / m.total) + '%'; $('#runlabel').textContent = m.label ? `${m.label}...` : 'Working...'; }
   else if (m.type === 'error') { showErr(m.message); return true; }
-  else if (m.type === 'result') { renderReport(m.report); return true; }
+  else if (m.type === 'result') { lastId = m.id || null; renderReport(m.report); return true; }
   return false;
 }
 
+function exportBar() {
+  if (!lastId) return '';
+  const id = encodeURIComponent(lastId);
+  return `<div class="exbar"><span class="muted small">Export this result:</span>
+    <a class="btn ghost small" href="/api/export?id=${id}&fmt=pdf">PDF</a>
+    <a class="btn ghost small" href="/api/export?id=${id}&fmt=txt">Text</a>
+    <a class="btn ghost small" href="/api/export?id=${id}&fmt=md">Markdown</a>
+    <span class="muted small">Saved on this computer. No data leaves it.</span></div>`;
+}
 function renderReport(r, container = '#result') {
   const s = r.subject;
   const unknownCount = r.categories.reduce((n, c) => n + c.concerns.filter(k => k.outcome === 'unknown').length, 0);
-  let h = `<div class="card"><div class="hero"><div class="big" style="color:${scoreColor(r.overall)}">${r.overall ?? '–'}<small>/100</small></div>
+  let h = exportBar() + `<div class="card"><div class="hero"><div class="big" style="color:${scoreColor(r.overall)}">${r.overall ?? '–'}<small>/100</small></div>
     <div><div class="verdict">${esc(r.verdict)}</div><div class="muted">${esc(s.name)} <span class="tier">${esc(s.kind)}</span>${s.parent ? ' · owned by ' + esc(s.parent) : ''}</div>
     <div class="muted small">${esc(r.source_mode)} sources · ${esc(r.model)}</div></div></div>`;
   if (r.deal_breakers.length) h += `<div class="breakers"><b>⚑ Deal-breakers hit</b><ul style="margin:6px 0 0;padding-left:20px">${r.deal_breakers.map(d => `<li>${esc(d.question)}</li>`).join('')}</ul></div>`;
@@ -299,10 +309,11 @@ async function loadHistory() {
   const h = await api('/api/history');
   $('#hist').innerHTML = h.length ? h.map(x => `<div class="hist" data-id="${x.id}"><div class="t"><b>${esc(x.name)}</b> <span class="tier">${esc(x.kind)}</span>
     <div class="muted small">${new Date(x.saved_at * 1000).toLocaleString()} · ${esc(x.mode)} · ${esc(x.verdict)}</div></div>
-    <div class="n" style="color:${scoreColor(x.overall)}">${x.overall ?? '–'}</div><button class="btn danger small" data-del="${x.id}">✕</button></div>`).join('') : '<p class="muted" style="margin:0">Nothing yet. Run a check and it will appear here.</p>';
+    <div class="n" style="color:${scoreColor(x.overall)}">${x.overall ?? '–'}</div><span class="dl"><a class="btn ghost small" title="Download as PDF" href="/api/export?id=${x.id}&fmt=pdf">PDF</a><a class="btn ghost small" title="Download as text" href="/api/export?id=${x.id}&fmt=txt">TXT</a><a class="btn ghost small" title="Download as Markdown" href="/api/export?id=${x.id}&fmt=md">MD</a></span><button class="btn danger small" data-del="${x.id}">✕</button></div>`).join('') : '<p class="muted" style="margin:0">Nothing yet. Run a check and it will appear here.</p>';
   $$('#hist .hist').forEach(r => r.onclick = async e => {
+    if (e.target.closest('.dl')) return;            // the download links handle themselves
     if (e.target.dataset.del) { await api('/api/history/delete', {id: e.target.dataset.del}); return loadHistory(); }
-    const d = await api('/api/history/' + r.dataset.id); show('check'); renderReport(d.report);
+    const d = await api('/api/history/' + r.dataset.id); lastId = r.dataset.id; show('check'); renderReport(d.report);
   });
 }
 
