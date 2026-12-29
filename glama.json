@@ -1,0 +1,16 @@
+{
+  "$comment": "Tracked copy of the build spec Glama builds and health-checks from. Editing this file does NOT change what Glama builds - the live copy is on https://glama.ai/mcp/servers/odyssaias/Plainsight/admin/dockerfile and has to be changed there too. tests/test_glama_build_spec.py keeps the two honest about the one thing that matters: cmdArguments must start the stdio MCP server (`plainsight mcp`), never the web UI.",
+  "baseImage": "debian:trixie-slim",
+  "buildSteps": [
+    "uv sync"
+  ],
+  "cmdArguments": [
+    "mcp-proxy",
+    "--",
+    "uv",
+    "run",
+    "plainsight",
+    "mcp"
+  ],
+  "placeholderArguments": {}
+}

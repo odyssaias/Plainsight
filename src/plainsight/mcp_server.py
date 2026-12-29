@@ -3,12 +3,14 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer
 
-from . import catalog, render
+from . import __version__, catalog, render
 from .config import load_config, load_profile
 from .models import Subject
 from .pipeline import check as run_check, to_dict
 
-mcp = MCPServer("plainsight")
+# version matters: MCP clients and directories (Glama) show serverInfo.version, and an
+# empty one reads as "unknown build" on the listing.
+mcp = MCPServer("plainsight", version=__version__)
 
 
 @mcp.tool()
