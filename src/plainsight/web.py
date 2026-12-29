@@ -15,94 +15,17 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 
 from . import __version__, catalog, export
-from .config import (HISTORY_DIR, load_config, load_profile, resolve_key, save_config, save_profile,
-                     DEFAULT_PROFILE)
+from .config import (DEFAULT_PROFILE, HISTORY_DIR, MODES, SEARCH, SECRET_KEYS, load_config, load_profile,
+                     mask_config as _mask, merge_config as _merge_config, resolve_key, save_config,
+                     save_profile)
 from .llm import PROVIDERS, LLMError, make_llm
 from .models import KINDS, Subject
-from .profile import apply_presets, remove_preset
+from .profile import apply_presets, clean_profile as _clean_profile, remove_preset
 
 LOCK = threading.Lock()                     # one check at a time: a single local model/GPU
 STARTED = time.time()
-SECRET_KEYS = {("llm", "api_key"), ("sources", "search_api_key"), ("sources", "fec_api_key"), ("verify", "api_key")}
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/app.css": "app.css"}
 MIME = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}
-MODES = ("curated", "custom", "open")
-SEARCH = ("yahoo", "bing", "brave", "searxng", "none")
-
-
-def _mask(cfg: dict) -> dict:
-    out = json.loads(json.dumps(cfg))
-    for sec, key in SECRET_KEYS:
-        out[sec][key + "_set"] = bool(cfg[sec].get(key))
-        out[sec][key] = ""
-    return out
-
-
-def _merge_config(cur: dict, new: dict) -> dict:
-    """Apply a settings form to the saved config. Empty secret = keep; '__clear__' = remove."""
-    cfg = json.loads(json.dumps(cur))
-    for sec in ("llm", "sources", "alternatives", "verify"):
-        for k, v in (new.get(sec) or {}).items():
-            if k not in cfg[sec] or k.endswith("_set"):
-                continue
-            if (sec, k) in SECRET_KEYS:
-                if v == "__clear__":
-                    cfg[sec][k] = ""
-                elif v:
-                    cfg[sec][k] = str(v).strip()
-                continue
-            if isinstance(cfg[sec][k], bool):
-                cfg[sec][k] = bool(v)
-            elif isinstance(cfg[sec][k], int):
-                cfg[sec][k] = max(0 if k == "concurrency" else 1, min(20, int(v)))
-            elif isinstance(cfg[sec][k], list):
-                items = v if isinstance(v, list) else str(v).splitlines()
-                cfg[sec][k] = [re.sub(r"^https?://|/.*$", "", x.strip().lower()).removeprefix("www.")
-                               for x in items if x.strip()]
-            else:
-                cfg[sec][k] = str(v).strip()
-    if cfg["llm"]["provider"] not in PROVIDERS:
-        raise ValueError(f"unknown provider {cfg['llm']['provider']!r}")
-    if cfg["verify"]["provider"] and cfg["verify"]["provider"] not in PROVIDERS:
-        raise ValueError(f"unknown provider {cfg['verify']['provider']!r} for the checking AI")
-    if cfg["sources"]["mode"] not in MODES:
-        raise ValueError(f"unknown source mode {cfg['sources']['mode']!r}")
-    if cfg["sources"]["search_provider"] not in SEARCH:
-        raise ValueError(f"unknown search provider {cfg['sources']['search_provider']!r}")
-    return cfg
-
-
-def _clean_profile(p: dict) -> dict:
-    """Validate a profile coming from the UI or a hand-edited file.
-
-    Custom categories are normalised first, then care/stances/deal-breakers are checked
-    against the categories and facts that actually exist (built-in + this profile's own).
-    Unknown ids are dropped silently, so re-read the returned profile after a bulk edit.
-    """
-    out = json.loads(json.dumps(DEFAULT_PROFILE))
-    out["custom_categories"] = catalog.clean_custom_categories(p.get("custom_categories"))
-    eff_cats, eff_facts = catalog.effective_categories(out), catalog.effective_facts(out)
-    out["care"] = {k: max(0, min(5, int(v))) for k, v in (p.get("care") or {}).items() if k in eff_cats}
-    out["stances"] = {k: max(-1, min(1, int(v))) for k, v in (p.get("stances") or {}).items() if k in eff_facts}
-    out["deal_breakers"] = [f for f in dict.fromkeys(p.get("deal_breakers") or []) if f in eff_facts]
-    out["custom_questions"] = [
-        {"q": str(c["q"]).strip()[:300], "stance": -1 if int(c.get("stance", -1)) < 0 else 1,
-         "deal_breaker": bool(c.get("deal_breaker"))}
-        for c in (p.get("custom_questions") or []) if str(c.get("q", "")).strip()][:20]
-    out["instructions"] = str(p.get("instructions") or "")[:2000]
-    out["presets"] = [x for x in (p.get("presets") or []) if x in catalog.presets()]
-    log = {}
-    for name, e in (p.get("preset_log") or {}).items():
-        if name not in out["presets"] or not isinstance(e, dict):
-            continue
-        clean = {"care": {}, "stances": {}}
-        for sec, valid in (("care", eff_cats), ("stances", eff_facts)):
-            for key, ch in (e.get(sec) or {}).items():
-                if key in valid and isinstance(ch, dict) and "after" in ch:
-                    clean[sec][key] = {k: int(ch[k]) for k in ("before", "after") if k in ch}
-        log[name] = clean
-    out["preset_log"] = log
-    return out
 
 
 def _state() -> dict:

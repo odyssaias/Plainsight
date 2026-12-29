@@ -1,7 +1,9 @@
 """User config + profile on disk (platformdirs: ~/.config on Linux, %APPDATA% on Windows)."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -111,3 +113,64 @@ def save_profile(p: dict) -> None:
 def resolve_key(section: dict, key: str = "api_key") -> str:
     env = section.get(key + "_env") or ""
     return (os.environ.get(env, "") if env else "") or section.get(key, "")
+
+
+# The fields holding secrets, shared by the settings form, the JSON API and the MCP tools so
+# that no surface can echo a stored key back to an agent or a browser.
+SECRET_KEYS = {("llm", "api_key"), ("sources", "search_api_key"), ("sources", "fec_api_key"), ("verify", "api_key")}
+# names only: the LLM registry itself lives in llm/ (which imports this module), so a test
+# pins these to llm.PROVIDERS rather than importing it back here.
+PROVIDER_NAMES = ("ollama", "openai", "anthropic")
+MODES = ("curated", "custom", "open")
+SEARCH = ("yahoo", "bing", "brave", "searxng", "none")
+
+
+def mask_config(cfg: dict) -> dict:
+    """Copy with every secret blanked, plus `<key>_set` so a form can tell 'stored' from 'empty'."""
+    out = json.loads(json.dumps(cfg))
+    for sec, key in SECRET_KEYS:
+        out[sec][key + "_set"] = bool(cfg[sec].get(key))
+        out[sec][key] = ""
+    return out
+
+
+def merge_config(cur: dict, new: dict) -> dict:
+    """Apply a settings form to the saved config. Empty secret = keep; '__clear__' = remove.
+
+    This is the only writer of a config dict: it clamps ints, normalises domain lists to bare
+    hosts and rejects unknown providers/modes, so the web form and the MCP tools cannot drift.
+    """
+    cfg = json.loads(json.dumps(cur))
+    for sec in ("llm", "sources", "alternatives", "verify"):
+        for k, v in (new.get(sec) or {}).items():
+            if k not in cfg[sec] or k.endswith("_set"):
+                continue
+            if (sec, k) in SECRET_KEYS:
+                if v == "__clear__":
+                    cfg[sec][k] = ""
+                elif v:
+                    cfg[sec][k] = str(v).strip()
+                continue
+            if isinstance(cfg[sec][k], bool):
+                cfg[sec][k] = bool(v)
+            elif isinstance(cfg[sec][k], int):
+                cfg[sec][k] = max(0 if k == "concurrency" else 1, min(20, int(v)))
+            elif isinstance(cfg[sec][k], list):
+                items = v if isinstance(v, list) else str(v).splitlines()
+                cfg[sec][k] = [normalise_domain(x) for x in items if str(x).strip()]
+            else:
+                cfg[sec][k] = str(v).strip()
+    if cfg["llm"]["provider"] not in PROVIDER_NAMES:
+        raise ValueError(f"unknown provider {cfg['llm']['provider']!r}")
+    if cfg["verify"]["provider"] and cfg["verify"]["provider"] not in PROVIDER_NAMES:
+        raise ValueError(f"unknown provider {cfg['verify']['provider']!r} for the checking AI")
+    if cfg["sources"]["mode"] not in MODES:
+        raise ValueError(f"unknown source mode {cfg['sources']['mode']!r}")
+    if cfg["sources"]["search_provider"] not in SEARCH:
+        raise ValueError(f"unknown search provider {cfg['sources']['search_provider']!r}")
+    return cfg
+
+
+def normalise_domain(value: str) -> str:
+    """`https://www.Example.com/path` -> `example.com`: pasted URLs become bare hosts."""
+    return re.sub(r"^https?://|/.*$", "", str(value).strip().lower()).removeprefix("www.")

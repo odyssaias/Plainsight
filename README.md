@@ -177,9 +177,26 @@ The full shape, if you'd rather edit the file:
 
 ## MCP
 
-    plainsight mcp        # stdio MCP server: tools check_subject, list_categories, show_profile
+    plainsight mcp        # stdio MCP server
 
-`check_subject` accepts `kind: company | product | service | place | person`.
+Reading: `check_subject`, `list_categories`, `show_profile`, `show_config`.
+
+Changing what the user cares about — the same profile and settings the web UI edits:
+
+| tool | what it does |
+|---|---|
+| `set_care` | care about a category: 0 (not at all) .. 5 (central) |
+| `set_stance` | which way one fact counts: -1 avoid, 0 ignore, +1 prefer |
+| `set_deal_breaker` | a fact that caps the verdict and weighs 3x |
+| `add_category` / `remove_category` | the user's own categories and their yes/no questions |
+| `add_question` / `remove_question` | free-form questions asked of every check |
+| `apply_preset` | apply (or undo) a named starting point, e.g. `privacy_first`, `vegan`, `no_ai` |
+| `configure_sources` | add/remove own sites, disable/enable curated ones, set `curated`/`custom`/`open` |
+| `set_llm` | provider, model, base URL; API keys by environment variable name, never values |
+
+`check_subject` accepts `kind: company | product | service | place | person`. Every write returns the profile or
+settings that were actually saved (the normaliser drops ids that do not exist, so read the answer rather than
+assuming the edit landed), and a refused edit comes back as an error that names the valid ids.
 
 ## Self-hosting
 
@@ -210,7 +227,7 @@ trusted proxy in front; see [SECURITY.md](SECURITY.md).
 ## Development
 
     uv venv --python 3.12 && uv pip install -e ".[dev]"
-    .venv/bin/python -m pytest -q          # 73 tests, no network
+    .venv/bin/python -m pytest -q          # 99 tests, no network
     python packaging/build.py              # single-file build
     docker compose build                   # container build
 
