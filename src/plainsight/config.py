@@ -102,12 +102,28 @@ def save_config(cfg: dict) -> None:
     _save(CONFIG_PATH, cfg)
 
 
-def load_profile() -> dict:
-    return _load(PROFILE_PATH, DEFAULT_PROFILE)
+OWNER = "me"                            # the owner's profile lives at the top level
 
 
-def save_profile(p: dict) -> None:
-    _save(PROFILE_PATH, p)
+def profile_path(slug: str | None = None) -> Path:
+    """Where one person's values live. Anybody but the owner gets users/<slug>/profile.toml."""
+    slug = slug or OWNER
+    return PROFILE_PATH if slug == OWNER else CONFIG_DIR / "users" / slug / "profile.toml"
+
+
+def history_dir(slug: str | None = None, base: Path | None = None) -> Path:
+    """Per-person report history; the owner keeps the original directory."""
+    slug = slug or OWNER
+    root = base or HISTORY_DIR
+    return root if slug == OWNER else root / slug
+
+
+def load_profile(slug: str | None = None) -> dict:
+    return _load(profile_path(slug), DEFAULT_PROFILE)
+
+
+def save_profile(p: dict, slug: str | None = None) -> None:
+    _save(profile_path(slug), p)
 
 
 def resolve_key(section: dict, key: str = "api_key") -> str:

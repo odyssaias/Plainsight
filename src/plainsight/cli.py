@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from . import catalog
-from .config import CONFIG_PATH, PROFILE_PATH, load_config, load_profile, save_config, save_profile
+from . import users
+from .config import CONFIG_PATH, PROFILE_PATH, load_config, load_profile, profile_path, save_config, save_profile
 from .models import KINDS, Subject
 from .profile import apply_presets
 
@@ -53,6 +55,11 @@ def main(argv=None):
     pr.add_argument("action", choices=["show", "presets", "add-preset", "remove-preset", "care", "stance", "breaker", "ask",
                                        "add-category", "remove-category", "instructions", "reset"])
     pr.add_argument("args", nargs="*")
+    pr.add_argument("--user", default="me", help="whose profile to edit (see: plainsight user list)")
+
+    pu = sub.add_parser("user", help="people who share this install, one values profile each")
+    pu.add_argument("action", choices=["list", "add", "remove", "rename", "device", "whoami"])
+    pu.add_argument("args", nargs="*")
 
     a = ap.parse_args(argv)
     if a.cmd == "config":
@@ -67,8 +74,44 @@ def main(argv=None):
                     sec[k] = "********"
         print(f"# {CONFIG_PATH}")
         print(json.dumps(shown, indent=2))
+    elif a.cmd == "user":
+        x = a.args
+        if a.action == "list":
+            print(f"# {users.users_path()}")
+            for person in users.roster():
+                devices = users.load()[person["slug"]]["devices"]
+                prof = "profile yes" if profile_path(person["slug"]).exists() else "no profile yet"
+                print(f"  {person['slug']:<14} {person['name']:<20} {prof:<18} devices: {', '.join(devices) or '-'}")
+            print(users.tailnet_hint())
+        elif a.action == "add":
+            if not x:
+                raise SystemExit('usage: user add "Sam" [device ...]   (device = tailscale login, hostname or 100.x address)')
+            slug = users.add(x[0], x[1:])
+            print(f"added {slug} (empty profile: it starts from the neutral defaults)")
+        elif a.action == "remove":
+            if not x:
+                raise SystemExit("usage: user remove <slug>")
+            users.remove(x[0])
+            print(f"removed {x[0]}")
+        elif a.action == "rename":
+            if len(x) < 2:
+                raise SystemExit('usage: user rename <slug> "New name"')
+            users.rename(x[0], x[1])
+        elif a.action == "device":          # user device sam add sam@example.com
+            if len(x) < 3 or x[1] not in ("add", "remove"):
+                raise SystemExit('usage: user device <slug> add|remove <login|hostname|100.x>')
+            cur = users.load().get(x[0], {}).get("devices", [])
+            want = users.clean_devices([x[2]])
+            left = [d for d in cur if d not in want] if x[1] == "remove" else cur
+            print("devices now: " + (", ".join(users.set_devices(x[0], left if x[1] == "remove" else cur + want)) or "-"))
+        elif a.action == "whoami":      # user whoami 100.101.102.103
+            addr = x[0] if x else os.environ.get("PLAINSIGHT_XFF", "")
+            who = users.detect({"X-Forwarded-For": addr})
+            print(f"{addr or '(no address)'} -> {who}" + ("" if addr else "  (no address means the owner)"))
     elif a.cmd == "profile":
-        p = load_profile()
+        if a.user not in {p["slug"] for p in users.roster()}:
+            raise SystemExit(f"no such person {a.user!r}: plainsight user list")
+        p = load_profile(a.user)
         x = a.args
         cats, facts = catalog.effective_categories(p), catalog.effective_facts(p)
         if a.action == "presets":
@@ -118,8 +161,8 @@ def main(argv=None):
             p = {"care": {}, "stances": {}, "deal_breakers": [], "custom_questions": [], "custom_categories": [],
                  "instructions": "", "presets": []}
         if a.action != "show":
-            save_profile(p)
-        print(f"# {PROFILE_PATH}")
+            save_profile(p, a.user)
+        print(f"# {profile_path(a.user)}")
         print(json.dumps(p, indent=2))
     elif a.cmd == "doctor":
         from .llm import LLMError, make_llm

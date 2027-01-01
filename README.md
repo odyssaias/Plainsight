@@ -198,6 +198,31 @@ Changing what the user cares about — the same profile and settings the web UI 
 settings that were actually saved (the normaliser drops ids that do not exist, so read the answer rather than
 assuming the edit landed), and a refused edit comes back as an error that names the valid ids.
 
+## More than one person
+
+One install can hold several people's values. The owner keeps the original `profile.toml` and
+`history/`; everybody else gets `users/<slug>/profile.toml` and `history/<slug>/`, while
+`config.toml` (the AI, sources and API keys) stays shared so a guest cannot re-point the app or
+burn through a key.
+
+    plainsight user add "Sam" sam@example.com     # login, peer hostname or 100.x address
+    plainsight user list                          # devices, and whether detection can work
+    plainsight user device sam add 100.101.102.103
+    plainsight user rename sam "Sam Rivera"
+    plainsight user remove sam                    # keeps the history unless you delete it
+    plainsight profile show --user sam             # any profile command takes --user
+
+Which person a request is, in order: the `ps_user` cookie (only honoured for a device that
+resolves to the owner, or for the person already detected, so a guest cannot read somebody
+else's values by editing a cookie) -> the device it came from -> the owner. Detection maps
+`X-Forwarded-For` (Tailscale Serve overwrites it, so it cannot be forged) through
+`tailscale status --json` to a login/hostname; set `PLAINSIGHT_TAILSCALE` if the binary is not
+on `PATH`. A guest who joined your tailnet by *device sharing* hides their identity — tailscale
+reports only an address — so map their `100.x` address (and its IPv6 twin) instead.
+
+The header shows a picker whenever more than one person exists: it is enabled on the owner's
+devices and disabled for everybody else, who simply get their own values.
+
 ## Self-hosting
 
 The app deliberately binds only `127.0.0.1`. To run it on a home server, build the image and use host networking so

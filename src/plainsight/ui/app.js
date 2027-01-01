@@ -57,7 +57,7 @@ async function firstRunCheck() {
 async function init() {
   S = await api('/api/state');
   $('#ver').textContent = 'v' + S.version;
-  renderKinds(); renderPresets(); renderCats(); renderCustoms(); renderSettings(); updateAIPill();
+  renderKinds(); renderPresets(); renderCats(); renderCustoms(); renderSettings(); updateAIPill(); renderWho();
   $('#instr').value = S.profile.instructions || '';
   firstRunCheck();
   $('#mode').value = S.config.sources.mode; $('#modehint').textContent = MODE_HINT[$('#mode').value];
@@ -65,6 +65,21 @@ async function init() {
     $('#result').innerHTML = '<div class="note">New here? Open <b>My values</b> and pick a preset or two first, otherwise every category uses neutral defaults.</div>';
 }
 function updateAIPill() { const l = S.config.llm; $('#aipill').textContent = `AI: ${l.provider} · ${l.model}`; }
+
+/* Whose values these are. Hidden on a single-person install; on a shared one it shows the
+   detected person and (from the owner's own devices) lets the owner look at somebody else's. */
+function renderWho() {
+  const w = $('#who'), people = S.people || [];
+  if (people.length < 2) { w.hidden = true; return; }
+  w.innerHTML = people.map(p => `<option value="${esc(p.slug)}"${p.slug === S.user ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  w.hidden = false;
+  w.disabled = !S.can_switch;
+  w.title = S.can_switch ? 'Whose values are being shown' : 'This device is recognised — switching is only possible from the owner\'s devices';
+  w.onchange = async () => {
+    try { await api('/api/user', {slug: w.value}); location.reload(); }
+    catch (err) { toast(err.message || 'Could not switch'); w.value = S.user; }
+  };
+}
 
 /* ---------- check ---------- */
 function renderKinds() {

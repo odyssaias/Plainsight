@@ -14,10 +14,10 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from . import __version__, catalog, export
-from .config import (DEFAULT_PROFILE, HISTORY_DIR, MODES, SEARCH, SECRET_KEYS, load_config, load_profile,
-                     mask_config as _mask, merge_config as _merge_config, resolve_key, save_config,
-                     save_profile)
+from . import __version__, catalog, export, users
+from .config import (DEFAULT_PROFILE, HISTORY_DIR, MODES, SEARCH, SECRET_KEYS, history_dir, load_config,
+                     load_profile, mask_config as _mask, merge_config as _merge_config, resolve_key,
+                     save_config, save_profile)
 from .llm import PROVIDERS, LLMError, make_llm
 from .models import KINDS, Subject
 from .profile import apply_presets, clean_profile as _clean_profile, remove_preset
@@ -28,11 +28,14 @@ STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "
 MIME = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8"}
 
 
-def _state() -> dict:
-    cfg, profile = load_config(), load_profile()
+def _state(slug: str = users.DEFAULT, can_switch: bool = True) -> dict:
+    cfg, profile = load_config(), load_profile(slug)
     cats = catalog.effective_categories(profile)
     return {
         "version": __version__,
+        "user": slug,
+        "people": users.roster(),
+        "can_switch": can_switch,
         "config": _mask(cfg),
         "profile": _clean_profile(profile),
         "default_care": 3,
@@ -48,17 +51,24 @@ def _state() -> dict:
     }
 
 
-def _save_report(rep: dict) -> str:
-    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+def _hist_dir(slug: str = users.DEFAULT):
+    '''Per-person history. HISTORY_DIR stays module-level so a test can point it elsewhere.'''
+    return history_dir(slug, base=HISTORY_DIR)
+
+
+def _save_report(rep: dict, slug: str = users.DEFAULT) -> str:
+    d = _hist_dir(slug)
+    d.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", rep["subject"]["name"].lower()).strip("-")[:40] or "report"
     rid = f"{time.strftime('%Y%m%d-%H%M%S')}-{slug}"
-    (HISTORY_DIR / f"{rid}.json").write_text(json.dumps({"id": rid, "saved_at": time.time(), "report": rep}))
+    (d / f"{rid}.json").write_text(json.dumps({"id": rid, "saved_at": time.time(), "report": rep}))
     return rid
 
 
-def _history() -> list[dict]:
+def _history(slug: str = users.DEFAULT) -> list[dict]:
+    d = _hist_dir(slug)
     out = []
-    for p in sorted(HISTORY_DIR.glob("*.json"), reverse=True)[:200] if HISTORY_DIR.exists() else []:
+    for p in sorted(d.glob("*.json"), reverse=True)[:200] if d.exists() else []:
         try:
             d = json.loads(p.read_text())
             r = d["report"]
@@ -116,6 +126,12 @@ def make_handler(port: int):
         def _json(self, obj, code=200):
             self._send(code, json.dumps(obj).encode(), "application/json")
 
+        def _actor(self) -> tuple[str, bool]:
+            """(person, can_switch) for this request, resolved once."""
+            if not hasattr(self, "_who"):
+                self._who = users.identify(self.headers)
+            return self._who
+
         def _body(self) -> dict:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 1_000_000:
@@ -132,25 +148,26 @@ def make_handler(port: int):
                 data = resources.files("plainsight").joinpath("ui", name).read_bytes()
                 return self._send(200, data, MIME[name.rsplit(".", 1)[1]])
             if path == "/api/state":
-                return self._json(_state())
+                who, can_switch = self._actor()
+                return self._json(_state(who, can_switch))
             if path == "/api/health":
                 return self._json({"ok": True, "version": __version__, "busy": LOCK.locked(),
                                    "uptime_s": int(time.time() - STARTED)})
             if path == "/api/history":
-                return self._json(_history())
+                return self._json(_history(self._actor()[0]))
             if path.startswith("/api/history/"):
                 rid = path.rsplit("/", 1)[1]
-                f = HISTORY_DIR / f"{rid}.json"
+                f = _hist_dir(self._actor()[0]) / f"{rid}.json"
                 if re.fullmatch(r"[a-z0-9-]+", rid) and f.exists():
                     return self._send(200, f.read_bytes(), "application/json")
                 return self._json({"error": "not found"}, 404)
             if path == "/api/export":
-                return self._export(parse_qs(urlparse(self.path).query))
+                return self._export(parse_qs(urlparse(self.path).query), self._actor()[0])
             if path == "/api/ollama-models":
                 return self._json(_ollama_models(load_config()))
             self.send_error(404)
 
-        def _export(self, q: dict):
+        def _export(self, q: dict, slug: str = users.DEFAULT):
             """Download a saved report as md/txt/pdf. Reads History only: the id is validated,
             so no path from the request ever reaches the filesystem."""
             rid = (q.get("id") or [""])[0]
@@ -161,7 +178,7 @@ def make_handler(port: int):
                 fmt = "txt"
             if fmt not in export.FORMATS:
                 return self._json({"error": f"unknown format {fmt!r}"}, 400)
-            f = HISTORY_DIR / f"{rid}.json"
+            f = _hist_dir(slug) / f"{rid}.json"
             if not re.fullmatch(r"[a-z0-9-]{1,80}", rid or "") or not f.exists():
                 return self._json({"error": "not found"}, 404)
             try:
@@ -184,12 +201,16 @@ def make_handler(port: int):
                 body = self._body()
                 if path == "/api/check":
                     return self._check(body)
+                if path == "/api/user":
+                    return self._pick_user(body)
                 if path == "/api/profile":
+                    who = self._actor()[0]
                     p = _clean_profile(body)
-                    save_profile(p)
+                    save_profile(p, who)
                     return self._json(p)
                 if path == "/api/profile/preset":
-                    p, name = load_profile(), str(body.get("name", ""))
+                    who = self._actor()[0]
+                    p, name = load_profile(who), str(body.get("name", ""))
                     if name not in catalog.presets():
                         raise ValueError(f"unknown preset {name!r}")
                     if name in p.get("presets", []):
@@ -197,11 +218,12 @@ def make_handler(port: int):
                     else:
                         apply_presets(p, [name])
                     p = _clean_profile(p)
-                    save_profile(p)
+                    save_profile(p, who)
                     return self._json(p)
                 if path == "/api/profile/reset":
+                    who = self._actor()[0]
                     p = json.loads(json.dumps(DEFAULT_PROFILE))
-                    save_profile(p)
+                    save_profile(p, who)
                     return self._json(p)
                 if path == "/api/config":
                     cfg = _merge_config(load_config(), body)
@@ -218,13 +240,29 @@ def make_handler(port: int):
                         return self._json({"ok": False, "message": str(e)})
                 if path == "/api/history/delete":
                     rid = str(body.get("id", ""))
-                    f = HISTORY_DIR / f"{rid}.json"
+                    f = _hist_dir(self._actor()[0]) / f"{rid}.json"
                     if re.fullmatch(r"[a-z0-9-]+", rid) and f.exists():
                         f.unlink()
                     return self._json({"ok": True})
             except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
                 return self._json({"error": str(e)}, 400)
             self.send_error(404)
+
+        def _pick_user(self, body: dict):
+            """Set the person this browser acts as. Allowed only from one of the owner's
+            devices (or for the person already detected), so a cookie cannot reach another
+            person's profile or history."""
+            slug = str(body.get("slug") or body.get("user") or "").strip()
+            people = users.load()
+            if slug not in people:
+                return self._json({"error": f"unknown person {slug!r}"}, 400)
+            if not self._actor()[1]:
+                return self._json({"error": "switching is only allowed from one of your own devices"}, 403)
+            self._who = (slug, True)
+            return self._send(200, json.dumps({"user": slug, "name": people[slug]["name"]}).encode(),
+                              "application/json",
+                              {"Set-Cookie": f"{users.COOKIE}={slug}; Path=/; Max-Age=31536000; "
+                                             "SameSite=Lax; HttpOnly"})
 
         def _check(self, body: dict):
             self.send_response(200)
@@ -251,17 +289,18 @@ def make_handler(port: int):
                 kind = body.get("kind", "company")
                 if not name or kind not in KINDS:
                     return emit({"type": "error", "message": "Enter a name, and pick what kind of thing it is."})
+                who = self._actor()[0]
                 cfg = load_config()
                 if body.get("mode") in MODES:
                     cfg["sources"]["mode"] = body["mode"]
                 site = re.sub(r"^https?://|/.*$", "", str(body.get("site", "")).strip().lower()).removeprefix("www.")
                 subj = Subject(name, kind, site, str(body.get("near", "")).strip())
                 from .pipeline import check, to_dict
-                rep = check(subj, cfg,
+                rep = check(subj, cfg, profile=load_profile(who),
                             log=lambda m: emit({"type": "log", "message": m}),
                             progress=lambda i, n, label: emit({"type": "progress", "done": i, "total": n, "label": label}))
                 d = to_dict(rep)
-                emit({"type": "result", "report": d, "id": _save_report(d)})
+                emit({"type": "result", "report": d, "id": _save_report(d, who)})
             except (LLMError, RuntimeError, ValueError) as e:
                 emit({"type": "error", "message": str(e)})
             except Exception as e:   # never leave the page hanging
